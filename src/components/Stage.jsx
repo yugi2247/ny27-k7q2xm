@@ -28,6 +28,9 @@ export default function Stage({ fx, scene, turned, onTurn, ringOpen, happy }) {
   const sky = scene === 'celebrate'
   const moment = scene === 'moment'
   const withHer = TOGETHER.includes(scene)
+  // Chetu's 3D view is only built from the landing scene on: one graphics view fewer while a phone is busy with London and the flight
+  const [herOn, setHerOn] = useState(false)
+  useEffect(() => { if (withHer || scene === 'landing') setHerOn(true); if (scene === 'invite') setHerOn(false) }, [scene, withHer])
   const withHim = withHer || scene === 'london' || (scene === 'landing' && arrived)
 
   useEffect(() => {
@@ -88,14 +91,14 @@ export default function Stage({ fx, scene, turned, onTurn, ringOpen, happy }) {
             </motion.div>
             <motion.div className="actor" initial={false} animate={{ x: moment ? '-14%' : scene === 'surprise' || scene === 'proposal' || scene === 'celebrate' || scene === 'finale' ? '-4%' : '-6%', opacity: withHer ? dim : 0 }} transition={{ duration: 1.8, opacity: { duration: 0.8 } }}>
               <div className="herwrap">
-                <Her3D
+                {herOn && (<Her3D
                   pose={herPose}
                   letter={moment}
                   back={scene === 'meet' && !turned}
                   look={herLook}
                   smile={moment || sky ? 2.5 : 1}
                   tilt={sky || moment ? -4 : 0}
-                />
+                />)}
                 {scene === 'meet' && !turned && <button className="turn" onClick={onTurn} aria-label="Turn Chetu around" />}
               </div>
             </motion.div>
