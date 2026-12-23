@@ -47,6 +47,11 @@ export default function App() {
     return () => timers.forEach(clearTimeout)
   }, [scene, fx])
 
+  // going back before the proposal puts the cheering and the open ring box away again
+  useEffect(() => {
+    if (SCENES.indexOf(scene) < SCENES.indexOf('proposal')) { setHappy(false); setRingOpen(false) }
+  }, [scene])
+
   const go = useCallback((i) => setIndex(Math.max(0, Math.min(SCENES.length - 1, i))), [])
   const openLetter = useCallback(() => setIndex(SCENES.indexOf('letter')), [])
   const restart = () => { setTurned(false); setRingOpen(false); setHappy(false); go(0) }

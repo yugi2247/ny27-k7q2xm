@@ -59,6 +59,7 @@ const calm = (bone, amount) => bone.quaternion.slerp(bone.userData.rest, amount)
 const mid = new Vector3()
 const tmp = new Vector3()
 
+const CURL = 0.7
 function Avatar({ pose, back, look, tilt, letter }) {
   const { scene } = useLoader(AvatarLoader, modelUrl)
   shrinkTextures(scene)
@@ -104,9 +105,14 @@ function Avatar({ pose, back, look, tilt, letter }) {
       const before = names.map((n) => bones[n].quaternion.clone())
       const point = (name, child, x, y, z) => aim(scene, bones[name], bones[child], x, y, z)
       point('LeftArm', 'LeftForeArm', 0.1, -1, 0.42)
-      point('LeftForeArm', 'LeftHand', -0.78, 0.5, 0.75)
+      point('LeftForeArm', 'LeftHand', -0.5, 0.45, 0.8)
       point('RightArm', 'RightForeArm', -0.1, -1, 0.42)
-      point('RightForeArm', 'RightHand', 0.78, 0.5, 0.75)
+      point('RightForeArm', 'RightHand', 0.5, 0.45, 0.8)
+      // fingers wrap round the edges of the paper
+      for (const side of ['Left', 'Right']) for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (let k = 1; k <= 3; k++) {
+        const b = bones[`${side}Hand${f}${k}`]
+        if (b) b.rotateZ((side === 'Left' ? 1 : -1) * CURL * s.hold * (k === 1 ? 0.8 : 1))
+      }
       names.forEach((n, i) => { const target = bones[n].quaternion.clone(); bones[n].quaternion.copy(before[i]).slerp(target, s.hold) })
     }
 
@@ -123,7 +129,7 @@ function Avatar({ pose, back, look, tilt, letter }) {
     bones.LeftHand.getWorldPosition(mid)
     bones.RightHand.getWorldPosition(tmp)
     mid.add(tmp).multiplyScalar(0.5)
-    paper.current.position.set(mid.x, mid.y + 0.02, mid.z + 0.04)
+    paper.current.position.set(mid.x, mid.y + 0.07, mid.z + 0.1)
     paper.current.rotation.y = group.current.rotation.y
   })
 
@@ -132,7 +138,7 @@ function Avatar({ pose, back, look, tilt, letter }) {
       <group ref={group}><primitive object={scene} /></group>
       <group ref={shades}><Blob size={1} /></group>
       <mesh ref={paper}>
-        <boxGeometry args={[0.13, 0.17, 0.006]} />
+        <boxGeometry args={[0.19, 0.23, 0.006]} />
         <meshStandardMaterial color="#fff0d2" emissive="#8a6a30" emissiveIntensity={0.55} />
       </mesh>
     </>

@@ -53,8 +53,7 @@ export function createMusic() {
       bar += 1
     }
   }
-  const timer = setInterval(schedule, 400)
-  schedule()
+  const timer = null // the synthesised waltz is replaced by the song file (see useMusic.js)
 
   // ---------- ambience and sound effects (all synthesised, nothing downloaded) ----------
   const amb = ctx.createGain()
@@ -199,7 +198,6 @@ export function createMusic() {
       master.gain.setTargetAtTime(v, ctx.currentTime, 0.4)
     },
     dispose() {
-      clearInterval(timer)
       clearInterval(pops)
       ctx.close()
     },

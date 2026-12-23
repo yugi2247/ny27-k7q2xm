@@ -56,11 +56,11 @@ export default function Stage({ fx, scene, turned, onTurn, ringOpen, happy }) {
     return () => clearInterval(id)
   }, [walking, fx])
 
-  const herPose = moment || scene === 'finale' ? 'hold'
+  const herPose = moment ? 'hold'
     : scene === 'meet' && turned ? 'wave'
     : scene === 'surprise' ? 'take'
     : scene === 'proposal' ? (happy ? 'cheer' : ringOpen ? 'gasp' : 'idle')
-    : scene === 'celebrate' ? 'clap' : 'idle'
+    : scene === 'celebrate' ? 'cheer' : 'idle'
   const herLook = sky ? [0, -3] : together ? [-3.5, 0] : [0, 0]
   const hisLook = sky ? [0, -3] : together ? [3.5, 0] : [0, 0]
   const hisX = { london: '50%', meet: '-6%', surprise: '12%', moment: '14%', proposal: '12%', celebrate: '12%', finale: '12%' }[scene] ?? '6%'

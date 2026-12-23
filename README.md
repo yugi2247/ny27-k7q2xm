@@ -83,7 +83,7 @@ The journey is written as "how I'd get to you": it never claims you are really f
 - [x] She holds the letter to her heart; camera moves closer
 - [x] Heart-shaped and round fireworks; tap the sky for more
 - [x] Final message, replay, back/next, floating hearts on tap
-- [x] Original music plus synthesised ambience (London wind and traffic, jet cabin, airport crowd and fly-past, Chennai crickets and distant crackers) and effects (footsteps, bell, chimes, fireworks booms, ring-box sparkle). All silent until a tap; one on/off and volume control
+- [x] Your song (src/assets/song.mp3, quiet, loops) plus synthesised ambience (London wind and traffic, jet cabin, airport crowd and fly-past, Chennai crickets and distant crackers) and effects (footsteps, bell, chimes, fireworks booms, ring-box sparkle). All silent until a tap; one on/off and volume control
 - [x] Real motion-capture animation (Mixamo): walking, waving, reaching, surprised, jumping for joy. Chetu reacts to each moment
 - [x] Gold earrings, necklace, bangles and bindi on her 3D model (her saree only in the illustrated fallback)
 - [x] Richer drawn scenery: London river and traffic trails, airport with a detailed airliner (gear, lights, engine spin, touchdown smoke), a parked plane, baggage tractor and tower beacon; flight window shade and altitude/speed readout; airliner marker on the globe; rooftop fairy lights and a kolam
@@ -109,3 +109,4 @@ The journey is written as "how I'd get to you": it never claims you are really f
 - Tested in headless Chromium at phone, desktop and landscape sizes, not on a physical phone or Safari.
 - Phone fix (v24): SafeCanvas rebuilds a lost WebGL view; textures shrink to 512 on touch devices.
 - v25: Chetu's 3D view starts at landing; failed 3D views retry up to 3 times; lighter graphics on phones.
+- v26: Chetu holds the letter from below; Back before the proposal stops the cheering/jump.
