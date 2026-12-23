@@ -1,6 +1,6 @@
 import { Suspense, useMemo, useRef } from 'react'
 import { useFrame, useLoader } from '@react-three/fiber'
-import SafeCanvas from './SafeCanvas'
+import SafeCanvas, { COARSE } from './SafeCanvas'
 import { shrinkTextures } from '../../animations/shrink'
 import Blob from './Blob'
 import { Box3, ExtrudeGeometry, MathUtils, Shape, Vector3 } from 'three'
@@ -209,7 +209,7 @@ export default function Him3D(props) {
           resize={{ offsetSize: true }}
           camera={{ fov: 21.6, position: [0, 1.33, 7.45] }}
           onCreated={({ camera }) => camera.lookAt(0, 1.33, 0)}
-          gl={{ alpha: true, antialias: true }}
+          gl={{ alpha: true, antialias: !COARSE, powerPreference: 'low-power' }}
         >
           <hemisphereLight args={['#ffe9dc', '#38306a', 2]} />
           <directionalLight position={[1.5, 2.5, 3]} intensity={1.7} color="#ffe2bd" />
