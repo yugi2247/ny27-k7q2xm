@@ -1,0 +1,222 @@
+import { Suspense, useMemo, useRef } from 'react'
+import { Canvas, useFrame, useLoader } from '@react-three/fiber'
+import Blob from './Blob'
+import { Box3, ExtrudeGeometry, MathUtils, Shape, Vector3 } from 'three'
+import modelUrl from '../../assets/me.glb?url'
+import { AvatarLoader } from '../../animations/AvatarLoader'
+import { aim, collectBones, turn } from '../../animations/pose'
+import { createRig } from '../../animations/clips'
+import Him from './Him'
+import { Fallback } from './Fallback'
+
+useLoader.preload(AvatarLoader, modelUrl)
+
+const heart = new Shape()
+heart.moveTo(0, -0.022)
+heart.bezierCurveTo(-0.045, 0.008, -0.022, 0.036, 0, 0.012)
+heart.bezierCurveTo(0.022, 0.036, 0.045, 0.008, 0, -0.022)
+
+// the recorded head and neck movement is eased back towards straight, so heads don't swing about
+const calm = (bone, amount) => bone.quaternion.slerp(bone.userData.rest, amount)
+const hand = new Vector3()
+const handB = new Vector3()
+const handC = new Vector3()
+
+const caseShape = (() => {
+  const w = 0.2, h = 0.31, r = 0.06
+  const sh = new Shape()
+  sh.moveTo(-w + r, -h); sh.lineTo(w - r, -h); sh.quadraticCurveTo(w, -h, w, -h + r)
+  sh.lineTo(w, h - r); sh.quadraticCurveTo(w, h, w - r, h); sh.lineTo(-w + r, h)
+  sh.quadraticCurveTo(-w, h, -w, h - r); sh.lineTo(-w, -h + r); sh.quadraticCurveTo(-w, -h, -w + r, -h)
+  return new ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 8 })
+})()
+
+// A navy hard-shell trolley case: rounded body, ribs, gold corners, spinner wheels, telescopic handle.
+function Suitcase({ box, rod, wheels }) {
+  const gold = { color: '#e8b23d', metalness: 0.6, roughness: 0.3 }
+  const dark = { color: '#0f172a', roughness: 0.5 }
+  const wheel = [[-0.17, 0.12], [0.17, 0.12], [-0.17, -0.12], [0.17, -0.12]]
+  return (
+    <group ref={box}>
+      <group position={[0, 0.41, 0]}>
+        <mesh geometry={caseShape} position={[0, 0, -0.05]}><meshStandardMaterial color="#244a78" roughness={0.38} metalness={0.15} /></mesh>
+        {[-0.14, -0.07, 0, 0.07, 0.14].map((x) => [0.1, -0.1].map((z) => (
+          <mesh key={`${x}${z}`} position={[x, 0, z * 1.0 + (z > 0 ? 0.04 : -0.04)]}><boxGeometry args={[0.022, 0.5, 0.014]} /><meshStandardMaterial color="#2f5d94" roughness={0.4} /></mesh>
+        )))}
+        {[0.17, -0.17].map((x) => [0.27, -0.27].map((y) => <mesh key={`${x}${y}`} position={[x, y, 0]}><boxGeometry args={[0.07, 0.07, 0.19]} /><meshStandardMaterial {...gold} /></mesh>))}
+        <mesh position={[0, 0.02, 0.13]}><boxGeometry args={[0.4, 0.03, 0.012]} /><meshStandardMaterial {...gold} /></mesh>
+        <mesh position={[0, 0.02, -0.13]}><boxGeometry args={[0.4, 0.03, 0.012]} /><meshStandardMaterial {...gold} /></mesh>
+        <mesh position={[0, 0.335, 0]}><boxGeometry args={[0.16, 0.035, 0.05]} /><meshStandardMaterial {...dark} /></mesh>
+        <mesh position={[0, 0, 0.145]}><boxGeometry args={[0.1, 0.06, 0.008]} /><meshStandardMaterial color="#d9d2c0" roughness={0.6} /></mesh>
+      </group>
+      {wheel.map(([x, z], i) => (
+        <group key={i} position={[x, 0.045, z]} ref={(g) => { if (wheels) wheels.current[i] = g }}>
+          <mesh position={[0, 0.03, 0]}><boxGeometry args={[0.05, 0.05, 0.05]} /><meshStandardMaterial {...dark} /></mesh>
+          <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.045, 0.045, 0.032, 16]} /><meshStandardMaterial {...dark} /></mesh>
+          <mesh position={[0, 0.025, 0]}><boxGeometry args={[0.036, 0.012, 0.012]} /><meshStandardMaterial color="#cbd5e1" /></mesh>
+        </group>
+      ))}
+      <group ref={rod}>
+        {[-0.07, 0.07].map((x) => <mesh key={x} position={[x, 0.5, 0]}><boxGeometry args={[0.014, 1, 0.014]} /><meshStandardMaterial color="#aab2c0" metalness={0.8} roughness={0.3} /></mesh>)}
+        <mesh position={[0, 1, 0]}><boxGeometry args={[0.2, 0.028, 0.035]} /><meshStandardMaterial {...dark} /></mesh>
+      </group>
+    </group>
+  )
+}
+
+// A small velvet box, drawn larger than life so it reads on a phone.
+function RingBox({ lid }) {
+  const gold = { color: '#f0b93a', metalness: 0.85, roughness: 0.25, emissive: '#6b4300', emissiveIntensity: 0.4 }
+  return (
+    <group scale={1.9}>
+      <mesh><boxGeometry args={[0.07, 0.04, 0.07]} /><meshStandardMaterial color="#6a0f2e" roughness={0.8} /></mesh>
+      <mesh position={[0, 0.032, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.014, 0.0045, 8, 20]} /><meshStandardMaterial {...gold} /></mesh>
+      <mesh position={[0, 0.05, 0]}><octahedronGeometry args={[0.0085]} /><meshStandardMaterial color="#ffffff" emissive="#cfe8ff" emissiveIntensity={1.6} /></mesh>
+      <group ref={lid} position={[0, 0.02, -0.035]}>
+        <mesh position={[0, 0.01, 0.035]}><boxGeometry args={[0.072, 0.02, 0.072]} /><meshStandardMaterial color="#7d1238" roughness={0.8} /></mesh>
+      </group>
+    </group>
+  )
+}
+
+function Avatar({ pose, walking, look, tilt, envelope, suitcase, ring, ringOpen }) {
+  const { scene } = useLoader(AvatarLoader, modelUrl)
+  const bones = useMemo(() => collectBones(scene), [scene])
+  const rig = useMemo(() => createRig(scene, bones), [scene, bones])
+  const group = useRef(null)
+  const letter = useRef(null)
+  const ringRef = useRef(null)
+  const lid = useRef(null)
+  const w = useRef({ lid: 0, yaw: 0, look: 0, up: 0 })
+  const box = useRef(null)
+  const caseShadow = useRef(null)
+  const shades = useRef(null)
+  const rod = useRef(null)
+  const wheels = useRef([])
+  const bpos = useRef(new Vector3(-0.3, 0, -0.5))
+  const hpos = useRef(new Vector3(-0.25, 0.8, 0))
+  const up = useRef(new Vector3())
+  const grip = useRef(new Vector3())
+  const dbg = useRef(null)
+  const handA = useRef(new Vector3())
+  const chest = useRef(new Vector3())
+
+  useFrame((_, dt) => {
+    const s = w.current
+    const ease = (key, goal, speed = 5) => { s[key] = MathUtils.damp(s[key], goal, speed, dt) }
+    ease('yaw', walking ? 0.7 : pose === 'offer' || pose === 'kneel' ? 0.85 : 0.12, 4)
+    // to look at her he turns his head by whatever his body hasn't already turned (she is about 0.5 rad to his side)
+    ease('look', look[0] > 0 ? MathUtils.clamp((0.5 - s.yaw) / 1.1, -0.3, 0.5) : 0, 3)
+    ease('up', look[1] < 0 ? 1 : 0, 2)
+    group.current.rotation.y = s.yaw
+
+    // body: recorded motion clips
+    const clipName = walking ? (suitcase ? 'Walking:L' : 'Walking') : pose === 'wave' ? 'Waving:L' : pose === 'kneel' ? 'Praying@2.4' : pose === 'offer' ? 'Reaching Out' : pose === 'clap' ? 'Victory Idle' : pose === 'cheer' ? 'Joyful Jump' : 'Breathing Idle'
+    if (import.meta.env.DEV && window.__clip) { if (dbg.current !== window.__clip) { dbg.current = window.__clip; rig.pose(...window.__clip) } rig.restore() }
+    else { rig.play(clipName, { once: (pose === 'offer' || pose === 'kneel') && !walking, speed: walking ? 1.05 : 1 }); rig.update(dt) }
+
+    scene.updateWorldMatrix(true, true)
+    s.drop = rig.drop() // tracked every frame: any lag would show as floating or sinking
+    group.current.position.y = -s.drop
+    s.frames = (s.frames ?? 0) + 1
+    group.current.visible = s.frames > 3
+    if (shades.current) shades.current.visible = group.current.visible
+    if (import.meta.env.DEV) { window.__him = { scene, bones, group: group.current }; window.__himlow = () => new Box3().setFromObject(scene, true).min.y }
+    if (suitcase && walking && !ring) {
+      const before = bones.RightArm.quaternion.clone(), beforeF = bones.RightForeArm.quaternion.clone()
+      aim(scene, bones.RightArm, bones.RightForeArm, -0.18, -1, -0.28)
+      aim(scene, bones.RightForeArm, bones.RightHand, -0.1, -1, -0.2)
+      const k = 1
+      const ta = bones.RightArm.quaternion.clone(), tf = bones.RightForeArm.quaternion.clone()
+      bones.RightArm.quaternion.copy(before).slerp(ta, k); bones.RightForeArm.quaternion.copy(beforeF).slerp(tf, k)
+    }
+    calm(bones.Neck, 0.45); calm(bones.Head, 0.5)
+    // eye contact and head tilt are layered on top of the recorded motion
+    turn(scene, bones.Neck, 0, 1, 0, s.look * 0.5)
+    turn(scene, bones.Head, 0, 1, 0, s.look * 0.6)
+    turn(scene, bones.Head, 0, 0, 1, -tilt * 0.02)
+    turn(scene, bones.Head, 1, 0, 0, -0.28 * s.up)
+
+    // the envelope or ring box rides in whichever hand is reaching out
+    scene.updateWorldMatrix(true, true)
+    bones.LeftHandMiddle1.getWorldPosition(hand)
+    bones.RightHandMiddle1.getWorldPosition(handA.current)
+    bones.Spine2.getWorldPosition(chest.current)
+    if (handA.current.distanceTo(chest.current) > hand.distanceTo(chest.current)) hand.copy(handA.current)
+    bones.RightHandMiddle1.getWorldPosition(handB)
+    bones.LeftHandMiddle1.getWorldPosition(handC)
+    handB.add(handC).multiplyScalar(0.5) // between both hands
+    letter.current.visible = !ring && (envelope || pose === 'offer')
+    letter.current.position.set(hand.x, hand.y - 0.01, hand.z + 0.07)
+    ringRef.current.visible = ring && pose === 'kneel'
+    ringRef.current.position.set(handB.x, handB.y + 0.045, handB.z + 0.09)
+    ringRef.current.rotation.y = group.current.rotation.y
+    // he pulls a wheeled case behind him: handle up to his right hand, wheels on the floor
+    if (box.current) {
+      scene.updateWorldMatrix(true, true)
+      bones.RightHandMiddle1.getWorldPosition(grip.current)
+      group.current.worldToLocal(grip.current)
+      const down = !walking // standing: hands off, the case stands upright beside him
+      const H = down ? { x: -0.45, y: 0.86, z: 0.06 } : grip.current
+      const B = down ? { x: -0.45, z: 0.06 } : { x: grip.current.x - 0.03, z: grip.current.z - (walking ? 0.42 : 0.3) }
+      const k = down ? 5 : 10
+      hpos.current.x = MathUtils.damp(hpos.current.x, H.x, k, dt)
+      hpos.current.y = MathUtils.damp(hpos.current.y, H.y, k, dt)
+      hpos.current.z = MathUtils.damp(hpos.current.z, H.z, k, dt)
+      bpos.current.x = MathUtils.damp(bpos.current.x, B.x, k, dt)
+      bpos.current.z = MathUtils.damp(bpos.current.z, B.z, k, dt)
+      box.current.position.set(bpos.current.x, 0, bpos.current.z)
+      if (caseShadow.current) { box.current.getWorldPosition(up.current); caseShadow.current.position.set(up.current.x, 0.004, up.current.z) }
+      const dx = hpos.current.x - bpos.current.x, dy = Math.max(hpos.current.y, 0.3), dz = hpos.current.z - bpos.current.z
+      const len = Math.hypot(dx, dy, dz)
+      box.current.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(dx / len, dy / len, dz / len))
+      if (walking && !down) {
+        wheels.current.forEach((wh) => { if (wh) wh.rotation.x -= dt * 9 })
+        box.current.rotateZ(Math.sin(performance.now() / 95) * 0.012)
+      }
+      rod.current.scale.y = Math.max(len - 0.72, 0.02)
+      rod.current.position.y = 0.72
+      rod.current.children[2].scale.y = 1 / rod.current.scale.y
+    }
+    s.lid = MathUtils.damp(s.lid, ringOpen ? 1 : 0, 4, dt)
+    lid.current.rotation.x = -s.lid * 1.9
+  })
+
+  return (
+    <>
+      <group ref={group}><primitive object={scene} />{suitcase && <Suitcase box={box} rod={rod} wheels={wheels} />}</group>
+      <group ref={shades}><Blob size={1.05} />
+      {suitcase && <Blob blobRef={caseShadow} size={0.75} opacity={0.75} />}</group>
+      <group ref={ringRef} visible={false}><RingBox lid={lid} /></group>
+      <group ref={letter}>
+        <mesh><boxGeometry args={[0.21, 0.14, 0.008]} /><meshStandardMaterial color="#fff0d2" emissive="#8a6a30" emissiveIntensity={0.55} /></mesh>
+        <mesh position={[0, -0.004, 0.006]}><shapeGeometry args={[heart]} /><meshBasicMaterial color="#c4123f" /></mesh>
+      </group>
+    </>
+  )
+}
+
+export default function Him3D(props) {
+  const spare = <Him {...props} />
+  return (
+    <Fallback spare={spare}>
+      <div className="model" role="img" aria-label="Me, as a 3D character">
+        {/* framed so his feet and head line up with her drawing */}
+        <Canvas
+          dpr={[1.5, 2.5]}
+          resize={{ offsetSize: true }}
+          camera={{ fov: 21.6, position: [0, 1.33, 7.45] }}
+          onCreated={({ camera }) => camera.lookAt(0, 1.33, 0)}
+          gl={{ alpha: true, antialias: true }}
+        >
+          <hemisphereLight args={['#ffe9dc', '#38306a', 2]} />
+          <directionalLight position={[1.5, 2.5, 3]} intensity={1.7} color="#ffe2bd" />
+          <directionalLight position={[-3, 2, -2]} intensity={2.2} color="#ff7aa8" />
+          <Suspense fallback={null}>
+            <Avatar {...props} />
+          </Suspense>
+        </Canvas>
+      </div>
+    </Fallback>
+  )
+}
