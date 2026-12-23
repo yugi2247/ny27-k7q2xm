@@ -1,5 +1,7 @@
 import { Suspense, useMemo, useRef } from 'react'
-import { Canvas, useFrame, useLoader } from '@react-three/fiber'
+import { useFrame, useLoader } from '@react-three/fiber'
+import SafeCanvas from './SafeCanvas'
+import { shrinkTextures } from '../../animations/shrink'
 import Blob from './Blob'
 import { Box3, Color, CylinderGeometry, Mesh, MeshStandardMaterial, MathUtils, Shape, SphereGeometry, TorusGeometry, Vector3 } from 'three'
 import { AvatarLoader } from '../../animations/AvatarLoader'
@@ -59,6 +61,7 @@ const tmp = new Vector3()
 
 function Avatar({ pose, back, look, tilt, letter }) {
   const { scene } = useLoader(AvatarLoader, modelUrl)
+  shrinkTextures(scene)
   const bones = useMemo(() => {
     const b = collectBones(scene)
     dress(scene, b)
@@ -141,8 +144,7 @@ export default function Her3D({ turnable, ...props }) {
   return (
     <Fallback spare={spare}>
       <div className="model" role="img" aria-label="Chetu, as a 3D character">
-        <Canvas
-          dpr={[1.5, 2.5]}
+        <SafeCanvas
           resize={{ offsetSize: true }}
           camera={{ fov: 21.6, position: [0, 1.33, 7.45] }}
           onCreated={({ camera }) => camera.lookAt(0, 1.33, 0)}
@@ -154,7 +156,7 @@ export default function Her3D({ turnable, ...props }) {
           <Suspense fallback={null}>
             <Avatar {...props} />
           </Suspense>
-        </Canvas>
+        </SafeCanvas>
       </div>
     </Fallback>
   )

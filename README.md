@@ -107,3 +107,4 @@ The journey is written as "how I'd get to you": it never claims you are really f
 - Only he walks. She turns, moves her head and lifts her arms to hold the letter.
 - On iPhone, the silent switch may mute the music.
 - Tested in headless Chromium at phone, desktop and landscape sizes, not on a physical phone or Safari.
+- Phone fix (v24): SafeCanvas rebuilds a lost WebGL view; textures shrink to 512 on touch devices.

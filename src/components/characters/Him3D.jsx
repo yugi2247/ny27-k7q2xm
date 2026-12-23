@@ -1,5 +1,7 @@
 import { Suspense, useMemo, useRef } from 'react'
-import { Canvas, useFrame, useLoader } from '@react-three/fiber'
+import { useFrame, useLoader } from '@react-three/fiber'
+import SafeCanvas from './SafeCanvas'
+import { shrinkTextures } from '../../animations/shrink'
 import Blob from './Blob'
 import { Box3, ExtrudeGeometry, MathUtils, Shape, Vector3 } from 'three'
 import modelUrl from '../../assets/me.glb?url'
@@ -81,6 +83,7 @@ function RingBox({ lid }) {
 
 function Avatar({ pose, walking, look, tilt, envelope, suitcase, ring, ringOpen }) {
   const { scene } = useLoader(AvatarLoader, modelUrl)
+  shrinkTextures(scene)
   const bones = useMemo(() => collectBones(scene), [scene])
   const rig = useMemo(() => createRig(scene, bones), [scene, bones])
   const group = useRef(null)
@@ -202,8 +205,7 @@ export default function Him3D(props) {
     <Fallback spare={spare}>
       <div className="model" role="img" aria-label="Me, as a 3D character">
         {/* framed so his feet and head line up with her drawing */}
-        <Canvas
-          dpr={[1.5, 2.5]}
+        <SafeCanvas
           resize={{ offsetSize: true }}
           camera={{ fov: 21.6, position: [0, 1.33, 7.45] }}
           onCreated={({ camera }) => camera.lookAt(0, 1.33, 0)}
@@ -215,7 +217,7 @@ export default function Him3D(props) {
           <Suspense fallback={null}>
             <Avatar {...props} />
           </Suspense>
-        </Canvas>
+        </SafeCanvas>
       </div>
     </Fallback>
   )
