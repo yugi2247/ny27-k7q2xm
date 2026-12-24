@@ -3,7 +3,7 @@ import { useFrame, useLoader } from '@react-three/fiber'
 import SafeCanvas, { COARSE } from './SafeCanvas'
 import { shrinkTextures } from '../../animations/shrink'
 import Blob from './Blob'
-import { Box3, Color, CylinderGeometry, Mesh, MeshStandardMaterial, MathUtils, Shape, SphereGeometry, TorusGeometry, Vector3 } from 'three'
+import { Box3, Color, CylinderGeometry, Mesh, MeshStandardMaterial, MathUtils, Shape, SphereGeometry, TorusGeometry, TubeGeometry, CatmullRomCurve3, Vector3 } from 'three'
 import { AvatarLoader } from '../../animations/AvatarLoader'
 import { aim, collectBones, turn } from '../../animations/pose'
 import { createRig } from '../../animations/clips'
@@ -25,10 +25,11 @@ heart.bezierCurveTo(0.022, 0.036, 0.045, 0.008, 0, -0.022)
 
 // Avaturn only offers its own clothes, so her maroon colour, skin tone and gold jewellery are added here.
 // Each piece is placed on the rest pose and then attached to a bone, so it follows the movement.
+const NECK_Y = 1.478, NECK_DROP = 0.07, NECK_Z = 0
 function dress(scene, bones) {
-  const tint = { avaturn_shoes_0_material: '#9b6a2c', avaturn_body_material: '#ecc3a8' }
+  const tint = { avaturn_shoes_0_material: '#f6f6f4', avaturn_body_material: '#ecc3a8' }
   scene.traverse((o) => {
-    if (o.isMesh && tint[o.material?.name]) { o.material = o.material.clone(); o.material.color = new Color(tint[o.material.name]) }
+    if (o.isMesh && tint[o.material?.name]) { o.material = o.material.clone(); o.material.color = new Color(tint[o.material.name]); if (o.material.name === 'avaturn_shoes_0_material') { o.material.map = null; o.material.roughness = 0.55; o.material.metalness = 0 } }
   })
   scene.updateWorldMatrix(true, true)
   const add = (bone, mesh, [x, y, z], rotate) => {
@@ -42,8 +43,15 @@ function dress(scene, bones) {
     add(bones.Head, new Mesh(new CylinderGeometry(0.005, 0.013, 0.04, 10), gold), [side * 0.074, 1.615, -0.012])
   ear(1); ear(-1)
   add(bones.Head, new Mesh(new SphereGeometry(0.005, 12, 10), bindi), [0, 1.708, 0.084])
-  add(bones.Neck, new Mesh(new TorusGeometry(0.058, 0.0035, 8, 32), gold), [0, 1.485, -0.008], [Math.PI / 2 - 0.35, 0, 0])
-  add(bones.Neck, new Mesh(new SphereGeometry(0.01, 12, 10), gold), [0, 1.405, 0.06])
+  // a necklace that hangs in a soft U on the collarbones: high at the back, lowest at the front
+  const chain = new CatmullRomCurve3(Array.from({ length: 28 }, (_, i) => {
+    const a = (i / 28) * Math.PI * 2
+    const front = Math.cos(a / 2) ** 2 // 1 at the front, 0 at the back
+    const r = 0.056 + 0.016 * front
+    return new Vector3(r * Math.sin(a), NECK_Y - NECK_DROP * front, r * Math.cos(a))
+  }), true)
+  add(bones.Neck, new Mesh(new TubeGeometry(chain, 72, 0.0032, 6, true), gold), [0, 0, 0])
+  add(bones.Neck, new Mesh(new SphereGeometry(0.011, 12, 10), gold), [0, NECK_Y - NECK_DROP - 0.006, 0.072 + NECK_Z])
   const p = new Vector3()
   const q = new Vector3()
   for (const [side, fore, hand] of [['L', bones.LeftForeArm, bones.LeftHand], ['R', bones.RightForeArm, bones.RightHand]]) {

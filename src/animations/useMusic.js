@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createMusic } from './music'
-import songUrl from '../assets/song.mp3'
-
-const SONG_LEVEL = 0.28 // the song sits quietly under the story
+import songUrl from '../assets/song2.mp3'
 
 export function useMusic() {
   const engine = useRef(null)
   const [on, setOn] = useState(false)
-  const [volume, setVolume] = useState(0.6)
+  const [volume, setVolume] = useState(0.6)       // surrounding sounds and effects
+  const [songVolume, setSongVolume] = useState(0.3) // the songs
   const place = useRef('')
   const song = useRef(null)
 
@@ -25,18 +24,28 @@ export function useMusic() {
     }
   }, [])
 
+  useEffect(() => { engine.current?.setVolume(on ? volume : 0) }, [on, volume])
+
   useEffect(() => {
-    engine.current?.setVolume(on ? volume : 0)
     const a = song.current
     if (!a) return
-    a.volume = on ? Math.min(1, volume * SONG_LEVEL) : 0
+    a.volume = on ? songVolume : 0
     if (!on) a.pause(); else if (a.paused) a.play().catch(() => {})
-  }, [on, volume])
+  }, [on, songVolume])
+
+  // if the phone refused to start the song the first time, the next touch starts it
+  useEffect(() => {
+    if (!on) return
+    const kick = () => { const a = song.current; if (a && a.paused) a.play().catch(() => {}) }
+    window.addEventListener('pointerdown', kick)
+    return () => window.removeEventListener('pointerdown', kick)
+  }, [on])
+
   useEffect(() => () => { engine.current?.dispose(); engine.current = null; song.current?.pause(); song.current = null }, [])
 
   // Ambient sound for the current place, and one-off effects. Both stay silent until the sound is on.
   const setPlace = useCallback((name) => { place.current = name; engine.current?.setPlace(name) }, [])
   const fx = useCallback((name) => engine.current?.fx(name), [])
 
-  return { setPlace, fx, on, volume, setVolume, toggle: () => (on ? setOn(false) : start()), start }
+  return { setPlace, fx, on, volume, setVolume, songVolume, setSongVolume, toggle: () => (on ? setOn(false) : start()), start }
 }

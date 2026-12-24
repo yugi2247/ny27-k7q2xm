@@ -88,7 +88,12 @@ button.big { font-size: clamp(1.25rem, 5vw, 1.6rem); padding: .9rem 2rem; color:
 .love { font: 700 clamp(2.2rem, 8vw, 3.6rem) var(--script); color: #ffc1d2; animation: shine 2.6s ease-in-out -1.3s infinite; }
 .replay { margin-top: 1rem; } /* sits under the greeting, clear of their feet */
 
-.music { position: absolute; z-index: 3; right: 12px; top: calc(env(safe-area-inset-top) + 50px); display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; }
+.music { position: absolute; z-index: 4; right: 12px; top: calc(env(safe-area-inset-top) + 50px); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.music-row { display: flex; gap: 8px; align-items: center; }
+.music .mix { min-width: 0; padding: .4rem .7rem; }
+.mixer { display: grid; gap: 8px; padding: 12px 14px; border-radius: 16px; background: #150f33ee; border: 1px solid #fbedd244; backdrop-filter: blur(6px); font-size: .95rem; }
+.mixer label { display: grid; grid-template-columns: 5.2rem 1fr; align-items: center; gap: 8px; }
+.mixer .skip-song { font-size: .9rem; padding: .35rem .8rem; min-height: 36px; }
 .music button { font-size: .95rem; padding: .4rem .9rem; min-height: 40px; }
 .music input { width: 108px; accent-color: var(--rose); }
 .nav { position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 16px); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
@@ -114,7 +119,6 @@ button.big { font-size: clamp(1.25rem, 5vw, 1.6rem); padding: .9rem 2rem; color:
   .actor { width: min(50vw, 25dvh); }
   .envelope-spot { top: 31.5dvh; width: min(30vw, 120px); }
   .envelope .seal { width: 32px; height: 32px; font-size: 1.1rem; }
-  .scene-letter .music input { display: none; }
 }
 
 /* short landscape screens */
@@ -124,7 +128,6 @@ button.big { font-size: clamp(1.25rem, 5vw, 1.6rem); padding: .9rem 2rem; color:
   .caption p { font-size: 1rem; }
   .swag { width: 130px; }
   .music { top: 40px; }
-  .scene-letter .music input { display: none; }
   .actor { width: min(50vw, 26dvh); }
   .envelope-spot { left: calc(50% + 44dvh); top: 40dvh; }
   .scene-celebrate .actor { width: 22dvh; }
@@ -179,7 +182,7 @@ button.big { font-size: clamp(1.25rem, 5vw, 1.6rem); padding: .9rem 2rem; color:
   .nav { padding: 0 10px; }
   .nav button, .spacer { min-width: 70px; font-size: .9rem; padding: .45rem .8rem; white-space: nowrap; }
   .dots { gap: 5px; } .dots i { width: 5px; height: 5px; }
-  .music input { width: 76px; }
+  .music input { width: 88px; }
   .actor { width: min(44vw, 21dvh); }
   .scene-celebrate .actor { width: min(44vw, 20dvh); }
   .scene-finale .actor { width: min(40vw, 17dvh); }
