@@ -67,6 +67,7 @@ function Suitcase({ box, rod, wheels }) {
 }
 
 // A small velvet box, drawn larger than life so it reads on a phone.
+const RING_UP = -0.03, RING_FWD = 0.13
 function RingBox({ lid }) {
   const gold = { color: '#f0b93a', metalness: 0.85, roughness: 0.25, emissive: '#6b4300', emissiveIntensity: 0.4 }
   return (
@@ -152,7 +153,7 @@ function Avatar({ pose, walking, look, tilt, envelope, suitcase, ring, ringOpen 
     letter.current.visible = !ring && (envelope || pose === 'offer')
     letter.current.position.set(hand.x, hand.y - 0.01, hand.z + 0.07)
     ringRef.current.visible = ring && pose === 'kneel'
-    ringRef.current.position.set(handB.x, handB.y + 0.045, handB.z + 0.09)
+    ringRef.current.position.set(handB.x, handB.y + RING_UP, handB.z + RING_FWD)
     ringRef.current.rotation.y = group.current.rotation.y
     // he pulls a wheeled case behind him: handle up to his right hand, wheels on the floor
     if (box.current) {

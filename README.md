@@ -111,3 +111,11 @@ The journey is written as "how I'd get to you": it never claims you are really f
 - v25: Chetu's 3D view starts at landing; failed 3D views retry up to 3 times; lighter graphics on phones.
 - v26: Chetu holds the letter from below; Back before the proposal stops the cheering/jump.
 - v29: Chetu's necklace hangs as a soft U with a pendant bead; white shoes.
+- v32: the letter now holds the full New Year letter, with pencil sketches in both margins of every paragraph (src/scenes/Letter.jsx, src/components/Doodle.jsx).
+- v33: the ring box now rests in his cupped hands while he kneels.
+- v34: the letter no longer fights manual scrolling, types faster and smoother, and the margin sketches are larger and stay beside their paragraph.
+- v35: the letter is taller (less empty space above and below it).
+- v36: the letter is wider on wide screens.
+- v37: rolling credits on the last page (text in CREDITS, src/content/story.js).
+- v38: credits end with the dedication from 'your lovely mama' and more lines from the letter.
+- v39: Watch Our Story Again works on short wide screens (the nav bar no longer blocks taps); credits cover the letter in more depth.
