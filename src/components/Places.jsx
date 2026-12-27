@@ -139,23 +139,6 @@ function FairyLights() {
   )
 }
 
-// A kolam drawn on the floor with rice flour, as is done at New Year.
-function Kolam() {
-  const petals = Array.from({ length: 8 }, (_, i) => i * 45)
-  const dots = []
-  for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) if (Math.abs(r) + Math.abs(c) <= 3) dots.push([150 + c * 30, 150 + r * 30])
-  return (
-    <svg className="kolam" viewBox="0 0 300 300" aria-hidden="true">
-      <g fill="none" stroke="#fff4d8" strokeWidth="2.2" strokeLinecap="round">
-        {petals.map((a) => <ellipse key={a} cx="150" cy="104" rx="15" ry="42" transform={`rotate(${a} 150 150)`} />)}
-        <circle cx="150" cy="150" r="22" /><circle cx="150" cy="150" r="132" strokeDasharray="2 9" />
-        {petals.map((a) => <circle key={a} cx="150" cy="24" r="6" transform={`rotate(${a + 22.5} 150 150)`} />)}
-      </g>
-      <g fill="#ffd0e0">{dots.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.4" />)}</g>
-    </svg>
-  )
-}
-
 function Lanterns() {
   return (
     <div className="lanterns" aria-hidden="true">
@@ -179,7 +162,7 @@ export default function Places({ place }) {
     )
   }
   if (place === 'airport') return <Airport />
-  if (place === 'chennai') return <><Gopuram /><Skyline /><Lanterns /><Floor /><FairyLights /><Kolam /></>
+  if (place === 'chennai') return <><Gopuram /><Skyline /><Lanterns /><Floor /><FairyLights /></>
   return null
 }
 

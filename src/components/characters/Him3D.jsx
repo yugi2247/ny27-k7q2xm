@@ -1,5 +1,6 @@
-import { Suspense, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useLoader } from '@react-three/fiber'
+import { KISS_YAW, KISS_T, kissTime, smooth } from '../../animations/kiss'
 import SafeCanvas, { COARSE } from './SafeCanvas'
 import { shrinkTextures } from '../../animations/shrink'
 import Blob from './Blob'
@@ -67,7 +68,7 @@ function Suitcase({ box, rod, wheels }) {
 }
 
 // A small velvet box, drawn larger than life so it reads on a phone.
-const RING_UP = -0.03, RING_FWD = 0.13
+const RING_UP = 0.025, RING_FWD = 0.08
 function RingBox({ lid }) {
   const gold = { color: '#f0b93a', metalness: 0.85, roughness: 0.25, emissive: '#6b4300', emissiveIntensity: 0.4 }
   return (
@@ -91,7 +92,7 @@ function Avatar({ pose, walking, look, tilt, envelope, suitcase, ring, ringOpen 
   const letter = useRef(null)
   const ringRef = useRef(null)
   const lid = useRef(null)
-  const w = useRef({ lid: 0, yaw: 0, look: 0, up: 0 })
+  const w = useRef({ lid: 0, yaw: 0, look: 0, up: 0, emb: 0 })
   const box = useRef(null)
   const caseShadow = useRef(null)
   const shades = useRef(null)
@@ -107,17 +108,19 @@ function Avatar({ pose, walking, look, tilt, envelope, suitcase, ring, ringOpen 
 
   useFrame((_, dt) => {
     const s = w.current
+    const kt = pose === 'kiss' ? kissTime() : -1
     const ease = (key, goal, speed = 5) => { s[key] = MathUtils.damp(s[key], goal, speed, dt) }
-    ease('yaw', walking ? 0.7 : pose === 'offer' || pose === 'kneel' ? 0.85 : 0.12, 4)
+    ease('yaw', walking ? 0.7 : pose === 'offer' || pose === 'kneel' ? 0.85 : pose === 'kiss' ? KISS_YAW : 0.12, 4)
     // to look at her he turns his head by whatever his body hasn't already turned (she is about 0.5 rad to his side)
     ease('look', look[0] > 0 ? MathUtils.clamp((0.5 - s.yaw) / 1.1, -0.3, 0.5) : 0, 3)
     ease('up', look[1] < 0 ? 1 : 0, 2)
     group.current.rotation.y = s.yaw
 
     // body: recorded motion clips
-    const clipName = walking ? (suitcase ? 'Walking:L' : 'Walking') : pose === 'wave' ? 'Waving:L' : pose === 'kneel' ? 'Praying@2.4' : pose === 'offer' ? 'Reaching Out' : pose === 'clap' ? 'Victory Idle' : pose === 'cheer' ? 'Joyful Jump' : 'Breathing Idle'
-    if (import.meta.env.DEV && window.__clip) { if (dbg.current !== window.__clip) { dbg.current = window.__clip; rig.pose(...window.__clip) } rig.restore() }
-    else { rig.play(clipName, { once: (pose === 'offer' || pose === 'kneel') && !walking, speed: walking ? 1.05 : 1 }); rig.update(dt) }
+    const clipName = walking ? (suitcase ? 'Walking:L' : 'Walking') : pose === 'wave' ? 'Waving:L' : pose === 'kneel' ? 'Praying@2.4' : pose === 'offer' ? 'Reaching Out' : pose === 'clap' ? 'Victory Idle' : pose === 'cheer' ? 'Joyful Jump' : pose === 'kiss' && kt >= KISS_T.clip ? 'Kiss_1:F@3.8' : 'Breathing Idle'
+    if (import.meta.env.DEV && window.__kt != null && pose === 'kiss') { const c = ['Kiss_1:F@3.8', Math.min(3.8, Math.max(0, (kt - KISS_T.clip) / 1000))]; if (dbg.current?.[1] !== c[1]) { dbg.current = c; rig.pose(...c) } rig.restore() }
+    else if (import.meta.env.DEV && window.__clip) { if (dbg.current !== window.__clip) { dbg.current = window.__clip; rig.pose(...window.__clip) } rig.restore() }
+    else { rig.play(clipName, { once: (pose === 'offer' || pose === 'kneel' || pose === 'kiss') && !walking, speed: walking ? 1.05 : 1 }); rig.update(dt) }
 
     scene.updateWorldMatrix(true, true)
     s.drop = rig.drop() // tracked every frame: any lag would show as floating or sinking
@@ -134,12 +137,42 @@ function Avatar({ pose, walking, look, tilt, envelope, suitcase, ring, ringOpen 
       const ta = bones.RightArm.quaternion.clone(), tf = bones.RightForeArm.quaternion.clone()
       bones.RightArm.quaternion.copy(before).slerp(ta, k); bones.RightForeArm.quaternion.copy(beforeF).slerp(tf, k)
     }
+    // proposing: forearms level, hands flat and together, the box resting on them
+    s.kn = MathUtils.damp(s.kn ?? 0, pose === 'kneel' ? 1 : 0, 4, dt)
+    if (s.kn > 0.01) {
+      scene.updateWorldMatrix(true, true)
+      const names = ['LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm']
+      const before = names.map((n) => bones[n].quaternion.clone())
+      aim(scene, bones.LeftArm, bones.LeftForeArm, 0.15, -0.8, 0.55)
+      aim(scene, bones.LeftForeArm, bones.LeftHand, -0.5, 0.05, 0.85)
+      aim(scene, bones.RightArm, bones.RightForeArm, -0.15, -0.8, 0.55)
+      aim(scene, bones.RightForeArm, bones.RightHand, 0.5, 0.05, 0.85)
+      names.forEach((n, i) => { const target = bones[n].quaternion.clone(); bones[n].quaternion.copy(before[i]).slerp(target, s.kn) })
+    }
+    // the kiss: both arms wrap round her waist and back
+    s.emb = smooth(kt, 1500, 3800)
+    const lean = smooth(kt, KISS_T.clip, KISS_T.kissFrom + 600)
+    // heads: he dips towards her, she tips up; opposite tilts keep the noses apart; a slow breath keeps them alive
+    const kin = smooth(kt, KISS_T.kissFrom, KISS_T.kissTo) * (1 - smooth(kt, KISS_T.partFrom, KISS_T.partTo))
+    const breathe = Math.sin(kt / 850) * 0.012 * smooth(kt, 4000, 5000)
+    if (s.emb > 0.01) {
+      scene.updateWorldMatrix(true, true)
+      const names = ['LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm']
+      const before = names.map((n) => bones[n].quaternion.clone())
+      aim(scene, bones.LeftArm, bones.LeftForeArm, 0.1, -1, -0.12) // far arm hangs behind his own body, out of sight
+      aim(scene, bones.LeftForeArm, bones.LeftHand, 0.05, -1, -0.1)
+      aim(scene, bones.RightArm, bones.RightForeArm, -0.35, -0.85, 0.35)
+      aim(scene, bones.RightForeArm, bones.RightHand, 0.85, -0.3, 0.4)
+      names.forEach((n, i) => { const target = bones[n].quaternion.clone(); bones[n].quaternion.copy(before[i]).slerp(target, s.emb) })
+    }
     calm(bones.Neck, 0.45); calm(bones.Head, 0.5)
     // eye contact and head tilt are layered on top of the recorded motion
     turn(scene, bones.Neck, 0, 1, 0, s.look * 0.5)
     turn(scene, bones.Head, 0, 1, 0, s.look * 0.6)
     turn(scene, bones.Head, 0, 0, 1, -tilt * 0.02)
-    turn(scene, bones.Head, 1, 0, 0, -0.28 * s.up)
+    turn(scene, bones.Neck, 1, 0, 0, 0.03 * kin)
+    turn(scene, bones.Head, 1, 0, 0, -0.28 * s.up + 0.1 * s.emb + (0.03 + breathe) * kin)
+    turn(scene, bones.Head, 0, 0, 1, 0.2 * kin)
 
     // the envelope or ring box rides in whichever hand is reaching out
     scene.updateWorldMatrix(true, true)

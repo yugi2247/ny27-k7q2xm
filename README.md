@@ -119,3 +119,18 @@ The journey is written as "how I'd get to you": it never claims you are really f
 - v37: rolling credits on the last page (text in CREDITS, src/content/story.js).
 - v38: credits end with the dedication from 'your lovely mama' and more lines from the letter.
 - v39: Watch Our Story Again works on short wide screens (the nav bar no longer blocks taps); credits cover the letter in more depth.
+- v40: removed the marigold garlands, brass lamps and kolam from the Chennai rooftop (a plain modern night-sky rooftop).
+- v41: removed Chetu's bangles.
+- v42: after the yes they turn to each other and kiss (Mixamo Kiss_1 for him, Kiss for her; src/animations/kiss.js sets timing and how close they stand).
+- v43: kiss fixed: he no longer steps into her (the clip's own forward step is not used); they are placed face to face instead.
+- v44: the boy's kiss uses his step-in and lean again (they start further apart so he meets her in the middle).
+- v45: fixed the boy playing the cheer jump during the kiss scene (the cheer pose took priority over the kiss pose), so his kiss clip now plays.
+- v46: kiss refined: he is drawn in front of her so his hands on her face and back stay visible, she answers by putting her hands on his chest, her head tilts up to him.
+- v47: kiss rebuilt as a held embrace like the reference photo: his arms wrap her waist, her hands go up round his neck, faces together, held until the scene ends.
+- v48: he now stands flat-footed in the kiss (legs kept in the idle pose); she rises onto her tiptoes to reach him.
+- v49: the kiss was rebuilt on one shared timeline (eye contact, closing in, arms round neck and waist, faces meeting with opposite head tilts, held about 4 s, gentle separation, embrace kept).
+- v50: ring box rests on his flat hands (no fingers through it); her feet no longer spin or bob during the kiss; his far arm hangs out of sight so only the arm round her waist shows.
+- v51: she is drawn in front of him in the kiss: her face meets his, and her hands rest on his shoulders in front.
+- v52: both faces visible from the side and meeting, bodies side by side (no overlap), her arm over his shoulder and his arm round her waist both showing.
+- v53: back to the v50 kiss layout with only her hands adjusted (they come round onto his shoulder); new song, played at full volume, with the surrounding sounds kept low at the start.
+- v54: the song's first 17 seconds are trimmed off.

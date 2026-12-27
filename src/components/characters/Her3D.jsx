@@ -1,5 +1,6 @@
-import { Suspense, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useLoader } from '@react-three/fiber'
+import { KISS_YAW, KISS_T, kissTime, smooth } from '../../animations/kiss'
 import SafeCanvas, { COARSE } from './SafeCanvas'
 import { shrinkTextures } from '../../animations/shrink'
 import Blob from './Blob'
@@ -52,15 +53,6 @@ function dress(scene, bones) {
   }), true)
   add(bones.Neck, new Mesh(new TubeGeometry(chain, 72, 0.0032, 6, true), gold), [0, 0, 0])
   add(bones.Neck, new Mesh(new SphereGeometry(0.011, 12, 10), gold), [0, NECK_Y - NECK_DROP - 0.006, 0.072 + NECK_Z])
-  const p = new Vector3()
-  const q = new Vector3()
-  for (const [side, fore, hand] of [['L', bones.LeftForeArm, bones.LeftHand], ['R', bones.RightForeArm, bones.RightHand]]) {
-    fore.getWorldPosition(p); hand.getWorldPosition(q)
-    for (let i = 0; i < 5; i++) {
-      const at = p.clone().lerp(q, 0.62 + i * 0.065)
-      add(fore, new Mesh(new TorusGeometry(0.0235, 0.0042, 8, 24), i % 2 ? red : gold), [at.x, at.y, at.z], [0, Math.PI / 2, 0])
-    }
-  }
 }
 
 const calm = (bone, amount) => bone.quaternion.slerp(bone.userData.rest, amount)
@@ -80,23 +72,30 @@ function Avatar({ pose, back, look, tilt, letter }) {
   const group = useRef(null)
   const shades = useRef(null)
   const paper = useRef(null)
-  const w = useRef({ hold: 0, back: 0, look: 0, up: 0, yb: -0.14 })
+  const w = useRef({ hold: 0, back: 0, look: 0, up: 0, yb: -0.14, emb: 0 })
 
+  const dbg = useRef(null)
+  const feetBase = useRef(null) // her feet's clean pose: a finished clip stops rewriting still bones, so a tweak would otherwise pile up each frame
   useFrame((_, dt) => {
     const s = w.current
+    const kt = pose === 'kiss' ? kissTime() : -1
     const ease = (key, goal, speed = 4) => { s[key] = MathUtils.damp(s[key], goal, speed, dt) }
     ease('hold', pose === 'hold' ? 1 : 0, 3)
+    s.emb = smooth(kt, KISS_T.armsFrom, KISS_T.armsTo)
+    const kin = smooth(kt, KISS_T.kissFrom, KISS_T.kissTo) * (1 - smooth(kt, KISS_T.partFrom, KISS_T.partTo))
+    const breathe = Math.sin(kt / 850 + 1) * 0.012 * smooth(kt, 4000, 5000)
     ease('back', back ? 1 : 0, 2.2)
-    ease('yb', pose === 'take' ? -0.8 : pose === 'gasp' ? -0.5 : -0.14, 3)
+    ease('yb', pose === 'take' ? -0.8 : pose === 'gasp' ? -0.5 : pose === 'kiss' ? -KISS_YAW : -0.14, 3)
     // she turns her head by whatever her body hasn't already turned (he is about 0.5 rad to her side)
     ease('look', look[0] < 0 && s.back < 0.5 ? MathUtils.clamp((-0.5 - s.yb) / 1.1, -0.5, 0.3) : 0, 3)
     ease('up', look[1] < 0 ? 1 : 0, 2)
     group.current.rotation.y = MathUtils.lerp(s.yb, 2.15, s.back)
 
     // body: recorded motion clips
-    const clip = { wave: 'Waving:R', take: 'Reaching Out', gasp: 'Surprised', cheer: 'Joyful Jump', clap: 'Victory Idle' }[pose] ?? 'Breathing Idle'
-    rig.play(clip, { once: pose === 'take' || pose === 'gasp' })
-    rig.update(dt)
+    if (import.meta.env.DEV && window.__kt != null && pose === 'kiss') { const c = ['Kiss:F', Math.min(3.7, Math.max(0, (kt - KISS_T.clip) / 1000))]; if (dbg.current?.[1] !== c[1]) { dbg.current = c; rig.pose(...c) } rig.restore() } else if (import.meta.env.DEV && window.__clipH) { if (dbg.current !== window.__clipH) { dbg.current = window.__clipH; rig.pose(...window.__clipH) } rig.restore() } else {
+    const clip = { wave: 'Waving:R', take: 'Reaching Out', gasp: 'Surprised', cheer: 'Joyful Jump', clap: 'Victory Idle', kiss: kt >= KISS_T.clip ? 'Kiss:F' : 'Breathing Idle' }[pose] ?? 'Breathing Idle'
+    rig.play(clip, { once: pose === 'take' || pose === 'gasp' || pose === 'kiss' })
+    rig.update(dt) }
 
     scene.updateWorldMatrix(true, true)
     s.drop = rig.drop() // tracked every frame: any lag would show as floating or sinking
@@ -124,13 +123,31 @@ function Avatar({ pose, back, look, tilt, letter }) {
       names.forEach((n, i) => { const target = bones[n].quaternion.clone(); bones[n].quaternion.copy(before[i]).slerp(target, s.hold) })
     }
 
+    if (s.emb < 0.002) feetBase.current = null
+    if (s.emb > 0.01) {
+      scene.updateWorldMatrix(true, true)
+      const names = ['LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm']
+      const before = names.map((n) => bones[n].quaternion.clone())
+      const point = (name, child, x, y, z) => aim(scene, bones[name], bones[child], x, y, z)
+      point('LeftArm', 'LeftForeArm', 0.5, 0.1, 0.45)
+      point('LeftForeArm', 'LeftHand', -0.55, 0.4, 0.45)
+      point('RightArm', 'RightForeArm', -0.5, 0.1, 0.45)
+      point('RightForeArm', 'RightHand', 0.55, 0.4, 0.45)
+      names.forEach((n, i) => { const target = bones[n].quaternion.clone(); bones[n].quaternion.copy(before[i]).slerp(target, s.emb) })
+      // she rises onto her toes to reach him
+      if (!feetBase.current) feetBase.current = { Left: bones.LeftFoot.quaternion.clone(), Right: bones.RightFoot.quaternion.clone() }
+      for (const side of ['Left', 'Right']) { bones[`${side}Foot`].quaternion.copy(feetBase.current[side]); turn(scene, bones[`${side}Foot`], 1, 0, 0, TIP * s.emb) }
+      group.current.position.y = -s.drop + TIP_LIFT * s.emb
+    }
+
     calm(bones.Neck, 0.45); calm(bones.Head, 0.5)
     // eye contact, looking away, and looking up at the fireworks, layered on top
     const away = s.back
     turn(scene, bones.Neck, 0, 1, 0, s.look * 0.5 - away * 0.55)
     turn(scene, bones.Head, 0, 1, 0, s.look * 0.6 - away * 0.8)
     turn(scene, bones.Head, 0, 0, 1, -tilt * 0.02)
-    turn(scene, bones.Head, 1, 0, 0, -0.28 * s.up + 0.05 * s.hold)
+    turn(scene, bones.Head, 1, 0, 0, -0.28 * s.up + 0.05 * s.hold - 0.12 * s.emb - (0.22 + breathe) * kin)
+    turn(scene, bones.Head, 0, 0, 1, -0.2 * kin)
 
     scene.updateWorldMatrix(true, true)
     paper.current.visible = letter && s.hold > 0.6
@@ -153,6 +170,8 @@ function Avatar({ pose, back, look, tilt, letter }) {
   )
 }
 
+const TIP = -0.5 // how far her feet point down when she rises on tiptoe (radians)
+const TIP_LIFT = 0.02 // and how far her body rises with them (metres)
 export default function Her3D({ turnable, ...props }) {
   const spare = props.back ? <ChetuShoulder look={props.look} /> : <Chetu {...props} />
   return (

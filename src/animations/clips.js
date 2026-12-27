@@ -39,7 +39,7 @@ export function createRig(scene, bones) {
     return low
   }
 
-  // 'Waving:L' keeps only the left arm of a clip (the other arm stays relaxed); 'Praying@3' stops the clip after 3 s
+  // 'Kiss_1:F' keeps his legs and feet standing flat as in the idle pose; 'Waving:L' keeps only the left arm of a clip (the other arm stays relaxed); 'Praying@3' stops the clip after 3 s
   function clip(key) {
     if (cache.has(key)) return cache.get(key)
     const [full, until] = key.split('@')
@@ -47,10 +47,13 @@ export function createRig(scene, bones) {
     const src = data[base]
     const idle = Object.fromEntries(data['Breathing Idle'].tracks.filter((t) => t.q).map((t) => [t.n, t.q.slice(0, 4)]))
     const armOf = (n) => /^(Left|Right)(Shoulder|Arm|ForeArm|Hand)/.exec(n)?.[1]
+    const legOf = (n) => /^(Left|Right)(UpLeg|Leg|Foot|ToeBase)$/.test(n)
     const keep = side === 'L' ? 'Left' : side === 'R' ? 'Right' : null
     const tracks = []
     for (const t of src.tracks) {
-      if (t.q && keep && armOf(t.n) && armOf(t.n) !== keep) {
+      if (t.q && side === 'F' && legOf(t.n) && idle[t.n]) {
+        tracks.push(new QuaternionKeyframeTrack(`${t.n}.quaternion`, [0, src.d], [...idle[t.n], ...idle[t.n]]))
+      } else if (t.q && keep && armOf(t.n) && armOf(t.n) !== keep) {
         tracks.push(new QuaternionKeyframeTrack(`${t.n}.quaternion`, [0, src.d], [...idle[t.n], ...idle[t.n]]))
       } else if (t.q) tracks.push(new QuaternionKeyframeTrack(`${t.n}.quaternion`, t.t, t.q))
       else if (t.p) {
@@ -58,7 +61,9 @@ export function createRig(scene, bones) {
         const STAND = 91.5 // hip height of every Mixamo clip's standing pose, in cm
         const k = rest.y / STAND
         const values = []
-        for (let i = 0; i < t.p.length; i += 3) values.push(rest.x, rest.y + (t.p[i + 1] - STAND) * k, rest.z)
+        // the kiss clips are a pair: his step towards her (and hers towards him) is kept, so they start a little apart and meet in the middle
+        const travel = base === 'Kiss_1' // his step in is kept (it carries his lean); her hips stay put so her feet don't slide
+        for (let i = 0; i < t.p.length; i += 3) values.push(rest.x + (travel ? (t.p[i] - t.p[0]) * k : 0), rest.y + (t.p[i + 1] - STAND) * k, rest.z + (travel ? (t.p[i + 2] - t.p[2]) * k : 0))
         tracks.push(new VectorKeyframeTrack('Hips.position', t.t, values))
       }
     }

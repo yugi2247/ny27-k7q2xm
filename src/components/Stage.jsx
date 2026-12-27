@@ -18,6 +18,7 @@ const CAMERA = {
   celebrate: { scale: 1, y: '0%' },
   finale: { scale: 1, y: '0%' },
 }
+import { KISS_X, setKissStart } from '../animations/kiss'
 const TOGETHER = ['meet', 'surprise', 'letter', 'moment', 'proposal', 'celebrate', 'finale']
 
 export default function Stage({ fx, scene, turned, onTurn, ringOpen, happy }) {
@@ -26,6 +27,8 @@ export default function Stage({ fx, scene, turned, onTurn, ringOpen, happy }) {
   const [arrived, setArrived] = useState(false)
   const visible = scene !== 'invite'
   const sky = scene === 'celebrate'
+  const kiss = scene === 'celebrate' // after the yes: they turn to each other and kiss
+  useEffect(() => { setKissStart(kiss ? performance.now() : null) }, [kiss])
   const moment = scene === 'moment'
   const withHer = TOGETHER.includes(scene)
   // Chetu's 3D view is only built from the landing scene on: one graphics view fewer while a phone is busy with London and the flight
@@ -60,10 +63,10 @@ export default function Stage({ fx, scene, turned, onTurn, ringOpen, happy }) {
     : scene === 'meet' && turned ? 'wave'
     : scene === 'surprise' ? 'take'
     : scene === 'proposal' ? (happy ? 'cheer' : ringOpen ? 'gasp' : 'idle')
-    : scene === 'celebrate' ? 'cheer' : 'idle'
-  const herLook = sky ? [0, -3] : together ? [-3.5, 0] : [0, 0]
-  const hisLook = sky ? [0, -3] : together ? [3.5, 0] : [0, 0]
-  const hisX = { london: '50%', meet: '-6%', surprise: '12%', moment: '14%', proposal: '12%', celebrate: '12%', finale: '12%' }[scene] ?? '6%'
+    : kiss ? 'kiss' : 'idle'
+  const herLook = kiss ? [0, 0] : sky ? [0, -3] : together ? [-3.5, 0] : [0, 0]
+  const hisLook = kiss ? [0, 0] : sky ? [0, -3] : together ? [3.5, 0] : [0, 0]
+  const hisX = { london: '50%', meet: '-6%', surprise: '12%', moment: '14%', proposal: '12%', celebrate: KISS_X.him, finale: '12%' }[scene] ?? '6%'
 
   let x = hisX
   let duration = 1.4
@@ -76,9 +79,9 @@ export default function Stage({ fx, scene, turned, onTurn, ringOpen, happy }) {
       <AnimatePresence>
         {visible && (
           <motion.div key="cast" className="cast" initial={{ opacity: 0 }} animate={{ opacity: scene === 'flight' ? 0 : 1 }} exit={{ opacity: 0 }} transition={{ duration: 1 }}>
-            <motion.div className="actor" initial={false} animate={{ x, opacity: withHim ? dim : 0 }} transition={{ duration, ease: 'linear', opacity: { duration: 0.8, ease: 'easeOut' } }}>
+            <motion.div className="actor" style={kiss ? { position: 'relative', zIndex: 2 } : undefined} initial={false} animate={{ x, opacity: withHim ? dim : 0 }} transition={{ duration, ease: 'linear', opacity: { duration: 0.8, ease: 'easeOut' } }}>
               <Him3D
-                pose={scene === 'meet' ? 'wave' : scene === 'surprise' ? 'offer' : scene === 'proposal' && !happy ? 'kneel' : happy && scene !== 'finale' ? 'cheer' : scene === 'celebrate' || scene === 'finale' ? 'clap' : 'idle'}
+                pose={scene === 'meet' ? 'wave' : scene === 'surprise' ? 'offer' : scene === 'proposal' && !happy ? 'kneel' : scene === 'finale' ? 'clap' : scene === 'celebrate' ? 'kiss' : happy ? 'cheer' : 'idle'}
                 walking={walking}
                 envelope={scene === 'surprise' && walking}
                 suitcase={['london', 'landing', 'meet'].includes(scene)}
@@ -89,7 +92,7 @@ export default function Stage({ fx, scene, turned, onTurn, ringOpen, happy }) {
                 tilt={sky || moment ? 3 : 0}
               />
             </motion.div>
-            <motion.div className="actor" initial={false} animate={{ x: moment ? '-14%' : scene === 'surprise' || scene === 'proposal' || scene === 'celebrate' || scene === 'finale' ? '-4%' : '-6%', opacity: withHer ? dim : 0 }} transition={{ duration: 1.8, opacity: { duration: 0.8 } }}>
+            <motion.div className="actor" initial={false} animate={{ x: moment ? '-14%' : scene === 'celebrate' ? KISS_X.her : scene === 'surprise' || scene === 'proposal' || scene === 'finale' ? '-4%' : '-6%', opacity: withHer ? dim : 0 }} transition={{ duration: scene === 'celebrate' ? 1 : 1.8, ease: 'linear', opacity: { duration: 0.8 } }}>
               <div className="herwrap">
                 {herOn && (<Her3D
                   pose={herPose}

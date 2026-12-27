@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import Sky from './components/Sky'
-import Toran from './components/Toran'
 import Places from './components/Places'
 import Stage from './components/Stage'
 import Confetti from './components/Confetti'
@@ -72,7 +71,6 @@ export default function App() {
         {(scene === 'celebrate' || scene === 'finale') && <Fireworks fx={fx} />}
         <Stage fx={fx} scene={scene} turned={turned} onTurn={() => setTurned(true)} ringOpen={ringOpen} happy={happy} />
         {((scene === 'proposal' && happy) || scene === 'celebrate' || scene === 'finale') && <Confetti fx={fx} />}
-        {place === 'chennai' && <Toran />}
         <Hearts ambient={scene === 'moment' || scene === 'finale'} />
 
         <AnimatePresence mode="wait">

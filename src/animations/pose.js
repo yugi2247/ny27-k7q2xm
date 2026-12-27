@@ -49,3 +49,19 @@ export function turn(model, bone, x, y, z, angle) {
   a.set(x, y, z).applyQuaternion(root)
   rotateWorld(bone, new Quaternion().setFromAxisAngle(a, angle))
 }
+
+// A recorded clip that has reached its last frame stops rewriting bones whose value no longer changes, so a layered
+// tweak applied every frame would pile up on itself. This keeps each tweaked bone's clean pose and puts it back
+// at the start of every frame; call it right after the clip has been updated and before any tweak.
+export function stabilise(bones, names, store) {
+  for (const n of names) {
+    const b = bones[n]
+    if (!b) continue
+    const e = store[n] ?? (store[n] = { base: b.quaternion.clone(), out: null })
+    if (e.out && b.quaternion.angleTo(e.out) < 1e-6) b.quaternion.copy(e.base)
+    else e.base.copy(b.quaternion)
+  }
+}
+export function remember(bones, names, store) {
+  for (const n of names) if (bones[n] && store[n]) store[n].out = (store[n].out ?? bones[n].quaternion.clone()).copy(bones[n].quaternion)
+}

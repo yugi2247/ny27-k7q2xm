@@ -5,8 +5,8 @@ import songUrl from '../assets/song2.mp3'
 export function useMusic() {
   const engine = useRef(null)
   const [on, setOn] = useState(false)
-  const [volume, setVolume] = useState(0.6)       // surrounding sounds and effects
-  const [songVolume, setSongVolume] = useState(0.3) // the songs
+  const [volume, setVolume] = useState(0.15)      // surrounding sounds and effects (kept low so the song leads)
+  const [songVolume, setSongVolume] = useState(1)   // the song, at full volume
   const place = useRef('')
   const song = useRef(null)
 
