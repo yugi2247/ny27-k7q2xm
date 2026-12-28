@@ -8,7 +8,7 @@ export function shrinkTextures(scene, max = 512) {
     for (const m of mats) {
       for (const key in m) {
         const t = m[key]
-        if (!t || !t.isTexture || done.has(t)) continue
+        if (!t || !t.isTexture || done.has(t) || t.name === 'defaultMat_BaseColore') continue // her printed kurta keeps its full detail
         done.add(t)
         const img = t.image
         if (!img || !(img.width > max)) continue

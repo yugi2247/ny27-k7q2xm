@@ -89,6 +89,37 @@ button.big { font-size: clamp(1.25rem, 5vw, 1.6rem); padding: .9rem 2rem; color:
 .row.on .doodle { opacity: .85; transition-delay: var(--delay, 0s); }
 .row.on .doodle path { animation: sketch 1.1s ease-out forwards; }
 @keyframes sketch { to { stroke-dashoffset: 0; } }
+/* the drawings come alive once they have been sketched */
+.doodle g { transform-box: fill-box; transform-origin: 50% 100%; }
+.row.on .doodle { --go: calc(var(--delay, 0s) + 1.8s); }
+.row.on .doodle.w-pulse { animation: d-pulse 1.4s ease-in-out var(--go) infinite; }
+.row.on .doodle.w-twinkle { animation: d-twinkle 2.2s ease-in-out var(--go) infinite; }
+.row.on .doodle.w-bob { animation: d-bob 3s ease-in-out var(--go) infinite; }
+.row.on .doodle.w-wiggle { animation: d-wiggle 2.6s ease-in-out var(--go) infinite; }
+.row.on .doodle.w-sway { transform-origin: 50% 100%; animation: d-sway 3.2s ease-in-out var(--go) infinite; }
+.row.on .doodle.w-lift { animation: d-lift 1.6s ease-in-out var(--go) infinite; }
+.row.on .doodle .dance { animation: d-dance 1.2s ease-in-out calc(var(--go) + var(--d, 0s)) infinite; }
+.row.on .doodle .dance.d1 { --d: .3s; animation-duration: 1.4s; }
+.row.on .doodle .dance.d2 { --d: .6s; animation-duration: 1s; }
+.row.on .doodle .rain { animation: d-rain 1.3s ease-in var(--go) infinite; opacity: 0; }
+.row.on .doodle .rain.r1 { animation-delay: calc(var(--go) + .32s); }
+.row.on .doodle .rain.r2 { animation-delay: calc(var(--go) + .64s); }
+.row.on .doodle .rain.r3 { animation-delay: calc(var(--go) + .96s); }
+.row.on .doodle .steam { animation: d-steam 2.2s ease-out var(--go) infinite; opacity: 0; }
+.row.on .doodle .steam.s1 { animation-delay: calc(var(--go) + 1s); }
+.row.on .doodle .step { animation: d-step 1.2s ease-in-out var(--go) infinite; }
+.row.on .doodle .step.s1 { animation-delay: calc(var(--go) + .6s); }
+@keyframes d-pulse { 0%, 100% { scale: 1; } 15% { scale: 1.14; } 30% { scale: 1; } 45% { scale: 1.1; } 60% { scale: 1; } }
+@keyframes d-twinkle { 0%, 100% { scale: 1; rotate: 0deg; } 50% { scale: 1.15; rotate: 14deg; } }
+@keyframes d-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -2.5px; } }
+@keyframes d-wiggle { 0%, 70%, 100% { rotate: 0deg; } 76% { rotate: -7deg; } 82% { rotate: 7deg; } 88% { rotate: -5deg; } 94% { rotate: 4deg; } }
+@keyframes d-sway { 0%, 100% { rotate: -4deg; } 50% { rotate: 4deg; } }
+@keyframes d-lift { 0%, 100% { translate: 0 2px; } 50% { translate: 0 -4px; } }
+@keyframes d-dance { 0%, 100% { transform: rotate(-6deg) translateY(0); } 25% { transform: rotate(0deg) translateY(-3px); } 50% { transform: rotate(6deg) translateY(0); } 75% { transform: rotate(0deg) translateY(-3px); } }
+@keyframes d-rain { 0% { transform: translateY(-3px); opacity: 0; } 20% { opacity: 1; } 85% { opacity: .9; } 100% { transform: translateY(7px); opacity: 0; } }
+@keyframes d-steam { 0% { transform: translateY(2px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-5px); opacity: 0; } }
+@keyframes d-step { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .doodle, .doodle g { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { .doodle path { stroke-dashoffset: 0; animation: none !important; } }
 .unwritten { visibility: hidden; }
 .hint { font-size: 1rem; margin-top: 12px; min-height: 1.5em; opacity: .85; }

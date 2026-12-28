@@ -4,7 +4,7 @@ import { KISS_YAW, KISS_T, kissTime, smooth } from '../../animations/kiss'
 import SafeCanvas, { COARSE } from './SafeCanvas'
 import { shrinkTextures } from '../../animations/shrink'
 import Blob from './Blob'
-import { Box3, Color, CylinderGeometry, Mesh, MeshStandardMaterial, MathUtils, Shape, SphereGeometry, TorusGeometry, TubeGeometry, CatmullRomCurve3, Vector3 } from 'three'
+import { Box3, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Matrix4, Mesh, MeshStandardMaterial, MathUtils, Shape, SkinnedMesh, SphereGeometry, SRGBColorSpace, TorusGeometry, TubeGeometry, CatmullRomCurve3, Vector3 } from 'three'
 import { AvatarLoader } from '../../animations/AvatarLoader'
 import { aim, collectBones, turn } from '../../animations/pose'
 import { createRig } from '../../animations/clips'
@@ -43,7 +43,7 @@ function dress(scene, bones) {
   const ear = (side) => add(bones.Head, new Mesh(new SphereGeometry(0.013, 16, 12), gold), [side * 0.074, 1.648, -0.012]) &&
     add(bones.Head, new Mesh(new CylinderGeometry(0.005, 0.013, 0.04, 10), gold), [side * 0.074, 1.615, -0.012])
   ear(1); ear(-1)
-  add(bones.Head, new Mesh(new SphereGeometry(0.005, 12, 10), bindi), [0, 1.708, 0.084])
+  kurtaExtras(scene, bones)
   // a necklace that hangs in a soft U on the collarbones: high at the back, lowest at the front
   const chain = new CatmullRomCurve3(Array.from({ length: 28 }, (_, i) => {
     const a = (i / 28) * Math.PI * 2
@@ -53,6 +53,63 @@ function dress(scene, bones) {
   }), true)
   add(bones.Neck, new Mesh(new TubeGeometry(chain, 72, 0.0032, 6, true), gold), [0, 0, 0])
   add(bones.Neck, new Mesh(new SphereGeometry(0.011, 12, 10), gold), [0, NECK_Y - NECK_DROP - 0.006, 0.072 + NECK_Z])
+}
+
+// ---- the kurta's flared three-quarter sleeves and the black jeans ----------
+const kurta = new MeshStandardMaterial({ color: '#642c80', roughness: 0.9 })
+const salwar = new MeshStandardMaterial({ color: '#17181e', roughness: 0.85 })
+const trimGold = new MeshStandardMaterial({ color: '#c9a65e', metalness: 0.5, roughness: 0.4 })
+function kurtaExtras(scene, bones) {
+  scene.updateWorldMatrix(true, true)
+  const body = []
+  scene.traverse((o) => { if (o.isSkinnedMesh && o.material?.name === 'avaturn_body_material') body.push(o) })
+  const m4 = new Matrix4()
+  for (const o of body) {
+    const g = o.geometry, sk = o.skeleton
+    const si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pos = g.attributes.position, nor = g.attributes.normal
+    const ix = g.index
+    const bindPos = (bone) => new Vector3().setFromMatrixPosition(m4.copy(sk.boneInverses[sk.bones.indexOf(bone)]).invert())
+    const weightOn = (i, ids) => { let sum = 0; for (let k = 0; k < 4; k++) if (ids.includes(si.getComponent(i, k))) sum += sw.getComponent(i, k); return sum }
+    const v = new Vector3()
+    // a copy of part of the skin, pushed outwards by `grow(vertex index, bind position)` metres, that bends with the same bones
+    const shell = (pick, grow, material) => {
+      const keep = []
+      for (let t = 0; t < ix.count; t += 3) { const a = ix.getX(t), b = ix.getX(t + 1), c = ix.getX(t + 2); if (pick[a] && pick[b] && pick[c]) keep.push(a, b, c) }
+      const big = new Float32Array(pos.count * 3)
+      for (let i = 0; i < pos.count; i++) {
+        const k = pick[i] ? grow(i, v.fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix)) : 0
+        for (let c = 0; c < 3; c++) big[i * 3 + c] = pos.array[i * 3 + c] + nor.array[i * 3 + c] * k
+      }
+      const geo = new BufferGeometry()
+      geo.setAttribute('position', new Float32BufferAttribute(big, 3)); geo.setAttribute('normal', nor)
+      geo.setAttribute('skinIndex', si); geo.setAttribute('skinWeight', sw); geo.setIndex(keep)
+      const mesh = new SkinnedMesh(geo, material); mesh.bind(sk, o.bindMatrix); mesh.frustumCulled = false
+      o.parent.add(mesh)
+    }
+    // flared three-quarter sleeves: close to the upper arm, opening out towards the cuff
+    const sleeve = new Uint8Array(pos.count), open = new Float32Array(pos.count)
+    for (const side of ['Left', 'Right']) {
+      const ids = [sk.bones.indexOf(bones[`${side}Arm`]), sk.bones.indexOf(bones[`${side}ForeArm`])]
+      const el = bindPos(bones[`${side}ForeArm`]), ax = bindPos(bones[`${side}Hand`]).sub(el), len2 = ax.lengthSq()
+      for (let i = 0; i < pos.count; i++) {
+        if (weightOn(i, ids) < 0.75) continue
+        v.fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix)
+        const t = v.sub(el).dot(ax) / len2
+        if (t < 0.72) { sleeve[i] = 1; open[i] = MathUtils.clamp(t / 0.72, 0, 1) }
+      }
+    }
+    shell(sleeve, (i) => 0.011 + 0.07 * open[i] ** 2, kurta)
+    // black jeans (regular fit): a thin layer that follows her legs
+    const legs = new Uint8Array(pos.count)
+    const legIds = [sk.bones.indexOf(bones.Hips), ...['Left', 'Right'].flatMap((side) => [sk.bones.indexOf(bones[`${side}UpLeg`]), sk.bones.indexOf(bones[`${side}Leg`]), sk.bones.indexOf(bones[`${side}Foot`])])]
+    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix); if (weightOn(i, legIds) > 0.75 && v.y < 0.8 && v.y > 0.075) legs[i] = 1 }  // starts under the kurta's hem
+    // the V of the neckline is filled in up to a modest neckline
+    const chest = new Uint8Array(pos.count)
+    const trunk = ['Spine', 'Spine1', 'Spine2', 'Hips'].map((n) => sk.bones.indexOf(bones[n]))
+    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix); if (v.y > 1.2 && v.y < 1.385 && Math.abs(v.x) < 0.13 && nor.getZ(i) > 0.15 && weightOn(i, trunk) > 0.6) chest[i] = 1 }
+    shell(chest, () => 0.012, kurta)
+    shell(legs, (i, p) => 0.011 + 0.004 * MathUtils.smoothstep(p.y, 0.1, 0.45), salwar)
+  }
 }
 
 const calm = (bone, amount) => bone.quaternion.slerp(bone.userData.rest, amount)
@@ -131,8 +188,8 @@ function Avatar({ pose, back, look, tilt, letter }) {
       const point = (name, child, x, y, z) => aim(scene, bones[name], bones[child], x, y, z)
       point('LeftArm', 'LeftForeArm', 0.5, 0.1, 0.45)
       point('LeftForeArm', 'LeftHand', -0.55, 0.4, 0.45)
-      point('RightArm', 'RightForeArm', -0.5, 0.1, 0.45)
-      point('RightForeArm', 'RightHand', 0.55, 0.4, 0.45)
+      point('RightArm', 'RightForeArm', -0.5, -0.32, 0.4)
+      point('RightForeArm', 'RightHand', 0.6, 0.0, 0.4) // far hand rests on his far shoulder
       names.forEach((n, i) => { const target = bones[n].quaternion.clone(); bones[n].quaternion.copy(before[i]).slerp(target, s.emb) })
       // she rises onto her toes to reach him
       if (!feetBase.current) feetBase.current = { Left: bones.LeftFoot.quaternion.clone(), Right: bones.RightFoot.quaternion.clone() }

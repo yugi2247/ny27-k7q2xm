@@ -134,3 +134,14 @@ The journey is written as "how I'd get to you": it never claims you are really f
 - v52: both faces visible from the side and meeting, bodies side by side (no overlap), her arm over his shoulder and his arm round her waist both showing.
 - v53: back to the v50 kiss layout with only her hands adjusted (they come round onto his shoulder); new song, played at full volume, with the surrounding sounds kept low at the start.
 - v54: the song's first 17 seconds are trimmed off.
+- v55: his outfit is now a brown suede jacket over a cream tee, black baggy jeans and white sneakers (texture + legs re-made by tools/outfit_him.py; sleeves, cuffs and shoes added in Him3D.jsx).
+- v56: kneeling knee rests on the ground; jacket sleeves are one skinned piece (smooth elbow); jeans are an even straight baggy leg.
+- v57: her far hand rests on his far shoulder (kiss); confetti papers land and stay on the floor.
+- v58: the 'moment' scene (she holds the letter while they stand closer) is removed; the letter goes straight to the proposal. To bring it back, add 'moment' between 'letter' and 'proposal' in SCENES (src/App.jsx).
+- v59: her outfit is a maroon block-print long kurta (anarkali) with three-quarter sleeves and a printed dupatta (dress re-made by tools/outfit_her.py; sleeves and dupatta added in Her3D.jsx). The black patch on his sleeve is fixed.
+- v61: her trousers are black baggy jeans (the white salwar is replaced).
+- v62: jeans reach the shoes (no bare ankle), bindi removed, her shoes are white again.
+- v63: jeans fill the gap under the kurta hem and reach down over the shoes (no bare skin).
+- v64: her black jeans are a regular (slim) fit that stays inside the kurta; the baggy version is gone.
+- v65: the sketches beside the letter move once drawn: the family dances, rain falls from the cloud, steam rises from the cup, hearts beat, sparkles twinkle, and so on (CSS in global.css, units in Doodle.jsx).
+- v66: his sleeves use the same suede colour and grain as the jacket; her jeans end cleanly at the shoes (no black specks on the shoes).

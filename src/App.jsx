@@ -21,8 +21,8 @@ import Finale from './scenes/Finale'
 import { useMusic } from './animations/useMusic'
 import { fade } from './animations/variants'
 
-const SCENES = ['invite', 'london', 'flight', 'landing', 'meet', 'surprise', 'letter', 'moment', 'proposal', 'celebrate', 'finale']
-const NEXT_LABEL = { london: 'Skip', flight: 'Skip', landing: 'Next', meet: 'Next', surprise: 'Skip', letter: 'Next', moment: 'Next', proposal: 'Skip', celebrate: 'One more thing' }
+const SCENES = ['invite', 'london', 'flight', 'landing', 'meet', 'surprise', 'letter', 'proposal', 'celebrate', 'finale']
+const NEXT_LABEL = { london: 'Skip', flight: 'Skip', landing: 'Next', meet: 'Next', surprise: 'Skip', letter: 'Next', proposal: 'Skip', celebrate: 'One more thing' }
 const PLACE = { london: 'london', flight: 'air', landing: 'airport' }
 
 export default function App() {

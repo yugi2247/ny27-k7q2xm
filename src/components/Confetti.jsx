@@ -8,6 +8,7 @@ export default function Confetti({ fx }) {
     const papers = []
     const born = performance.now() / 1000
     let last = 0
+    let landedCount = 0
     let width = window.innerWidth
     let height = window.innerHeight
     const add = (x, y, vx, vy, big = 1) => papers.push({
@@ -22,6 +23,17 @@ export default function Confetti({ fx }) {
         const speed = (9 + Math.random() * 13) * s
         add(fromLeft ? 8 : width - 8, height + 6, Math.sin(a) * speed * (fromLeft ? 1 : 1), -Math.cos(a) * speed * 1.15)
       }
+    }
+    const draw = (p) => {
+      g.save()
+      g.translate(p.x, p.y)
+      g.rotate(p.rot)
+      g.scale(1, p.landed ? p.squash : Math.cos(p.flip))
+      g.fillStyle = p.colour
+      g.globalAlpha = 0.95
+      if (p.ribbon) g.fillRect(-1.5, -p.h * 1.2, 3, p.h * 2.4)
+      else g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h)
+      g.restore()
     }
     setTimeout(() => fx?.('pop'), 80)
     setTimeout(() => cannon(true), 100)
@@ -40,6 +52,7 @@ export default function Confetti({ fx }) {
         }
         for (let i = papers.length - 1; i >= 0; i--) {
           const p = papers[i]
+          if (p.landed) { draw(p); continue }
           p.vy += 0.16
           p.vx *= 0.985
           p.vy *= p.vy > 3.4 ? 0.95 : 0.995
@@ -48,17 +61,17 @@ export default function Confetti({ fx }) {
           p.y += p.vy
           p.rot += p.spin * 0.016
           p.flip += p.flipSpeed * 0.016
-          if (p.y > h + 20) { papers.splice(i, 1); continue }
-          g.save()
-          g.translate(p.x, p.y)
-          g.rotate(p.rot)
-          g.scale(1, Math.cos(p.flip))
-          g.fillStyle = p.colour
-          g.globalAlpha = 0.95
-          if (p.ribbon) g.fillRect(-1.5, -p.h * 1.2, 3, p.h * 2.4)
-          else g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h)
-          g.restore()
+          // papers come to rest on the floor, at different depths, and stay there
+          if (!p.landed && p.vy > 0 && p.y >= (p.floor ??= h * (0.875 + Math.random() * 0.075))) {
+            p.landed = true; p.vx = p.vy = p.spin = 0; p.squash = 0.22 + Math.random() * 0.2
+            landedCount++
+          }
+          if (p.landed) { p.y = p.floor }
+          else if (p.y > h + 20) { papers.splice(i, 1); continue }
+          draw(p)
         }
+        // keep the floor from growing without end: the oldest papers on it go first
+        if (landedCount > 420) { for (let k = 0; k < papers.length && landedCount > 400; k++) if (papers[k].landed) { papers.splice(k, 1); k--; landedCount-- } }
       },
     }
   }, [])
