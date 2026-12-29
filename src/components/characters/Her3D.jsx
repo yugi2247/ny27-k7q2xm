@@ -40,19 +40,8 @@ function dress(scene, bones) {
     mesh.updateWorldMatrix(true, false)
     bone.attach(mesh)
   }
-  const ear = (side) => add(bones.Head, new Mesh(new SphereGeometry(0.013, 16, 12), gold), [side * 0.074, 1.648, -0.012]) &&
-    add(bones.Head, new Mesh(new CylinderGeometry(0.005, 0.013, 0.04, 10), gold), [side * 0.074, 1.615, -0.012])
-  ear(1); ear(-1)
+  // (no earrings or necklace)
   kurtaExtras(scene, bones)
-  // a necklace that hangs in a soft U on the collarbones: high at the back, lowest at the front
-  const chain = new CatmullRomCurve3(Array.from({ length: 28 }, (_, i) => {
-    const a = (i / 28) * Math.PI * 2
-    const front = Math.cos(a / 2) ** 2 // 1 at the front, 0 at the back
-    const r = 0.056 + 0.016 * front
-    return new Vector3(r * Math.sin(a), NECK_Y - NECK_DROP * front, r * Math.cos(a))
-  }), true)
-  add(bones.Neck, new Mesh(new TubeGeometry(chain, 72, 0.0032, 6, true), gold), [0, 0, 0])
-  add(bones.Neck, new Mesh(new SphereGeometry(0.011, 12, 10), gold), [0, NECK_Y - NECK_DROP - 0.006, 0.072 + NECK_Z])
 }
 
 // ---- the kurta's flared three-quarter sleeves and the black jeans ----------

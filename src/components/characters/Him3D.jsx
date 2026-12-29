@@ -4,7 +4,7 @@ import { KISS_YAW, KISS_T, kissTime, smooth } from '../../animations/kiss'
 import SafeCanvas, { COARSE } from './SafeCanvas'
 import { shrinkTextures } from '../../animations/shrink'
 import Blob from './Blob'
-import { Box3, Color, CylinderGeometry, ExtrudeGeometry, MathUtils, Mesh, MeshStandardMaterial, Shape, SkinnedMesh, BufferGeometry, Float32BufferAttribute, CanvasTexture, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three'
+import { Box3, Color, CylinderGeometry, ExtrudeGeometry, MathUtils, Mesh, MeshStandardMaterial, Shape, SkinnedMesh, BufferGeometry, BufferAttribute, Float32BufferAttribute, CanvasTexture, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three'
 import modelUrl from '../../assets/me.glb?url'
 import { AvatarLoader } from '../../animations/AvatarLoader'
 import { aim, collectBones, turn } from '../../animations/pose'
@@ -119,13 +119,13 @@ function dress(scene, bones) {
     const g = o.geometry, sk = o.skeleton
     const si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pos = g.attributes.position, nor = g.attributes.normal
     const idx = new Map()
-    for (const side of ['Left', 'Right']) idx.set(side, [sk.bones.indexOf(bones[`${side}Arm`]), sk.bones.indexOf(bones[`${side}ForeArm`])])
+    for (const side of ['Left', 'Right']) idx.set(side, [sk.bones.indexOf(bones[`${side}Arm`]), sk.bones.indexOf(bones[`${side}ForeArm`]), sk.bones.indexOf(bones[`${side}Shoulder`])].filter((n) => n >= 0))
     const sleeve = new Uint8Array(pos.count)
     for (let v = 0; v < pos.count; v++) {
       for (const [, ids] of idx) {
         let sum = 0
         for (let k = 0; k < 4; k++) if (ids.includes(si.getComponent(v, k))) sum += sw.getComponent(v, k)
-        if (sum > 0.75) sleeve[v] = 1
+        if (sum > 0.4) sleeve[v] = 1
       }
     }
     const keep = []
@@ -135,13 +135,43 @@ function dress(scene, bones) {
       if (sleeve[a] && sleeve[b] && sleeve[c]) keep.push(a, b, c)
     }
     const big = new Float32Array(pos.count * 3)
-    for (let v = 0; v < pos.count; v++) for (let k = 0; k < 3; k++) big[v * 3 + k] = pos.array[v * 3 + k] + nor.array[v * 3 + k] * 0.015
+    // the sleeve starts hidden inside the tee's own sleeve (no thickness) and thickens smoothly down the forearm, so there is no ledge
+    for (let v = 0; v < pos.count; v++) {
+      // in the bind pose the arms point sideways, so |x| runs along the arm: no thickness at the top (hidden in the tee's sleeve), full thickness by the elbow
+      const grow = 0.014 * MathUtils.smoothstep(Math.abs(pos.array[v * 3]), 0.3, 0.42)
+      for (let k = 0; k < 3; k++) big[v * 3 + k] = pos.array[v * 3 + k] + nor.array[v * 3 + k] * grow
+    }
     const geo = new BufferGeometry()
     geo.setAttribute('position', new Float32BufferAttribute(big, 3))
     geo.setAttribute('normal', nor)
-    geo.setAttribute('skinIndex', si); geo.setAttribute('skinWeight', sw)
-    geo.setIndex(keep)
-    const m = new SkinnedMesh(geo, suede)
+    // the sleeve samples a clean patch deep inside the texture's own brown sleeve piece (the tee sleeve's cloth), well away from its edges, so colour, grain and fuzz match
+    let jacket = suede
+    scene.traverse((q) => { if (q.isMesh && q.material?.name === 'avaturn_look_0_material') jacket = q.material })
+    const zig = (n) => Math.abs((((n % 1) + 1) % 1) * 2 - 1)
+    const uv = new Float32Array(pos.count * 2)
+    for (let v = 0; v < pos.count; v++) {
+      const x = pos.array[v * 3], y = pos.array[v * 3 + 1], z = pos.array[v * 3 + 2]
+      const ang = Math.atan2(z, y - 1.4) / Math.PI   // round the arm (it points sideways in the bind pose)
+      uv[v * 2] = 0.745 + 0.09 * zig(Math.abs(x) * 9 + ang * 4.3); uv[v * 2 + 1] = 0.908 + 0.035 * zig(ang * 5.1 + Math.abs(x) * 7.7)
+    }
+    // unshare the triangles so none stretches the texture across the strip's seam (that showed up as dark specks)
+    const n = keep.length, P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2), SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4)
+    for (let t = 0; t < n; t += 3) {
+      const u0 = uv[keep[t] * 2], v0 = uv[keep[t] * 2 + 1]
+      let wide = false
+      for (let k = 1; k < 3; k++) if (Math.abs(uv[keep[t + k] * 2] - u0) > 0.04 || Math.abs(uv[keep[t + k] * 2 + 1] - v0) > 0.04) wide = true
+      for (let k = 0; k < 3; k++) {
+        const s0 = keep[t + k], d = t + k
+        for (let c = 0; c < 3; c++) { P[d * 3 + c] = big[s0 * 3 + c]; N[d * 3 + c] = nor.array[s0 * 3 + c] }
+        U[d * 2] = wide ? u0 : uv[s0 * 2]; U[d * 2 + 1] = wide ? v0 : uv[s0 * 2 + 1]
+        for (let c = 0; c < 4; c++) { SI[d * 4 + c] = si.getComponent(s0, c); SW[d * 4 + c] = sw.getComponent(s0, c) }
+      }
+    }
+    geo.setAttribute('position', new Float32BufferAttribute(P, 3))
+    geo.setAttribute('normal', new Float32BufferAttribute(N, 3))
+    geo.setAttribute('uv', new Float32BufferAttribute(U, 2))
+    geo.setAttribute('skinIndex', new BufferAttribute(SI, 4)); geo.setAttribute('skinWeight', new Float32BufferAttribute(SW, 4))
+    const m = new SkinnedMesh(geo, jacket)
     m.bind(sk, o.bindMatrix)
     m.frustumCulled = false
     o.parent.add(m)

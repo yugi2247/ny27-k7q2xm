@@ -145,3 +145,6 @@ The journey is written as "how I'd get to you": it never claims you are really f
 - v64: her black jeans are a regular (slim) fit that stays inside the kurta; the baggy version is gone.
 - v65: the sketches beside the letter move once drawn: the family dances, rain falls from the cloud, steam rises from the cup, hearts beat, sparkles twinkle, and so on (CSS in global.css, units in Doodle.jsx).
 - v66: his sleeves use the same suede colour and grain as the jacket; her jeans end cleanly at the shoes (no black specks on the shoes).
+- v67: his jacket sleeve is a single piece — the added sleeve starts hidden inside the tee's own sleeve with zero thickness and thickens smoothly down the forearm, so there is no ledge.
+- v68: his sleeve uses the jacket's own fabric patch with a matched shade; her necklace and earrings removed.
+- v69: his forearm sleeve now samples a clean patch of the jacket's own sleeve texture with matching fuzz (no streaks/specks) and fades in from zero thickness.
