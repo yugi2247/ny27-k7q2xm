@@ -1,18 +1,71 @@
 import { useCanvas } from '../animations/useCanvas'
 import { Skyline, Floor } from './Rooftop'
+import AirportLife from './AirportLife.jsx'
+import Env3D, { WEBGL2 } from './env/Env3D'
 import Airliner from './Airliner'
 
+// Snow falls through the air, settles on the pavement for a moment, then melts into a wet sheen with little ripples.
 function Snow() {
   const ref = useCanvas((g) => {
-    const flakes = Array.from({ length: 90 }, () => [Math.random(), Math.random(), Math.random() * 2 + 0.8, Math.random() * 6])
+    const flakes = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 2 + 0.8, p: Math.random() * 6, land: Math.random() }))
+    const settled = []   // flakes that have landed: { x, y, r, t0 }
+    const puddles = Array.from({ length: 5 }, (_, i) => ({ x: 0.12 + i * 0.19 + Math.random() * 0.06, k: Math.random(), w: 0.07 + Math.random() * 0.05, wet: 0 }))
+    let last = 0, floorTop = 0, check = 0, wet = 0
     return {
       frame(w, h, t) {
+        const dt = Math.min(0.1, Math.max(0, t - last)); last = t
+        if (check-- <= 0) {   // where the pavement starts, in canvas pixels
+          check = 30
+          const el = document.querySelector('.floor.london')
+          floorTop = el ? el.getBoundingClientRect().top - g.canvas.getBoundingClientRect().top : h * 0.8
+        }
+        const depth = Math.max(8, h - floorTop)
         g.clearRect(0, 0, w, h)
+        // the pavement slowly gets a wet, reflective sheen and puddles as the snow melts on it
+        wet = Math.min(1, wet + dt / 40)
+        for (const q of puddles) {
+          q.wet = Math.min(1, q.wet + dt / (14 + q.k * 20))
+          const cx = q.x * w, cy = floorTop + depth * (0.35 + q.k * 0.45), rx = q.w * w * q.wet, ry = rx * 0.16
+          if (rx < 2) continue
+          const gr = g.createRadialGradient(cx, cy, 0, cx, cy, rx)
+          gr.addColorStop(0, 'rgba(255,214,150,0.30)'); gr.addColorStop(0.55, 'rgba(120,160,255,0.22)'); gr.addColorStop(1, 'rgba(120,160,255,0)')
+          g.fillStyle = gr
+          g.save(); g.translate(cx, cy); g.scale(1, ry / rx); g.beginPath(); g.arc(0, 0, rx, 0, 7); g.fill(); g.restore()
+        }
+        g.fillStyle = `rgba(140,180,255,${0.10 * wet})`
+        g.fillRect(0, floorTop + 2, w, depth)
+
         g.fillStyle = '#fff'
-        for (const [x, y, r, p] of flakes) {
-          g.globalAlpha = 0.35 + r / 6
-          const yy = (((y + t * 0.03 * r) % 1) + 1) % 1
-          g.beginPath(); g.arc(((x + Math.sin(t * 0.5 + p) * 0.02) * w), yy * h, r, 0, 7); g.fill()
+        for (const f of flakes) {
+          f.y += dt * (0.032 * f.r) * 1.0
+          f.x += Math.sin(t * 0.5 + f.p) * 0.0004
+          const landY = floorTop / h + (depth / h) * (0.15 + f.land * 0.8)
+          if (f.y >= landY) {   // lands: rest on the floor, then melt
+            settled.push({ x: f.x * w, y: landY * h, r: f.r, t0: t })
+            f.y = -0.02; f.x = Math.random(); f.land = Math.random()
+          }
+          g.globalAlpha = 0.35 + f.r / 6
+          g.beginPath(); g.arc(f.x * w, f.y * h, f.r, 0, 7); g.fill()
+        }
+        // landed flakes: white at first, then shrink into a wet spot with an expanding ripple
+        for (let i = settled.length - 1; i >= 0; i--) {
+          const s = settled[i], age = t - s.t0
+          if (age > 5) { settled.splice(i, 1); continue }
+          const persp = 0.2 + 0.2 * ((s.y - floorTop) / depth)
+          if (age < 1.8) {
+            g.globalAlpha = 0.85 * (1 - age / 2.4)
+            g.fillStyle = '#fff'
+            g.save(); g.translate(s.x, s.y); g.scale(1, persp); g.beginPath(); g.arc(0, 0, s.r * 1.6 * (1 - age / 4), 0, 7); g.fill(); g.restore()
+          }
+          if (age > 1.2) {
+            const m = (age - 1.2) / 3.8
+            g.globalAlpha = 0.5 * (1 - m)
+            g.strokeStyle = '#a9c8ff'; g.lineWidth = 1
+            g.save(); g.translate(s.x, s.y); g.scale(1, persp); g.beginPath(); g.arc(0, 0, 2 + m * 12 * s.r / 2, 0, 7); g.stroke(); g.restore()
+            g.globalAlpha = 0.28 * (1 - m)
+            g.fillStyle = '#8fb4ff'
+            g.save(); g.translate(s.x, s.y); g.scale(1, persp); g.beginPath(); g.arc(0, 0, s.r * 2.2, 0, 7); g.fill(); g.restore()
+          }
         }
         g.globalAlpha = 1
       },
@@ -81,6 +134,7 @@ function Airport() {
   return (
     <>
       <div className="sun" />
+      <AirportLife />
       <svg className="far" viewBox="0 0 400 120" preserveAspectRatio="xMinYMax meet" aria-hidden="true">
         <g fill="#2a1d55"><path d="M40 120V54H52V120Z" /><path d="M24 54H68L60 40H32Z" /><rect x="30" y="30" width="32" height="12" rx="2" /></g>
         <g fill="#2e2260"><path d="M130 120V92Q130 70 166 70Q202 70 202 92V120Z" /><path d="M262 120V96L276 84H352L362 96V120Z" /><rect x="214" y="104" width="34" height="16" /></g>
@@ -90,8 +144,14 @@ function Airport() {
         <circle className="blink" cx="46" cy="24" r="3" fill="#ff4d6d" />
       </svg>
       <svg className="terminal" viewBox="0 0 520 220" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
-        <path d="M0 220V120L40 96H440L520 130V220Z" fill="#171235" /><path d="M30 96h420l-14 16H44Z" fill="#251c52" />
-        <g fill="#ffcf7a">{Array.from({ length: 22 }, (_, i) => <rect key={i} x={36 + i * 19} y="124" width="12" height="46" opacity={0.45 + (i % 4) / 8} />)}</g>
+        <defs><linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffd9a0" stopOpacity=".85" /><stop offset="1" stopColor="#ff9b6a" stopOpacity=".55" /></linearGradient></defs>
+        <path d="M0 220V118L40 92H440L520 126V220Z" fill="#171235" />
+        <path d="M24 92H462L440 108H46Z" fill="#2c2260" /><path d="M46 108H440" stroke="#ffcf7a" strokeWidth="1.6" opacity=".7" />
+        <rect x="44" y="112" width="400" height="66" fill="url(#glass)" opacity=".8" />
+        <g stroke="#171235" strokeWidth="2.2">{Array.from({ length: 21 }, (_, i) => <path key={i} d={`M${44 + i * 20} 112V178`} />)}<path d="M44 140H444" strokeWidth="1.4" /></g>
+        <g fill="#171235" opacity=".75">{Array.from({ length: 30 }, (_, i) => <rect key={i} x={50 + (i * 37) % 380} y={146 + (i % 3) * 9} width="4" height="12" rx="2" />)}</g>
+        <g fill="#ffcf7a">{Array.from({ length: 22 }, (_, i) => <rect key={i} x={36 + i * 19} y="184" width="12" height="20" opacity={0.45 + (i % 4) / 8} />)}</g>
+        <rect x="44" y="176" width="400" height="4" fill="#0e0a24" />
       </svg>
       <div className="sign">Vanakkam, Chennai</div>
       <svg className="palm left" viewBox="0 0 120 300" aria-hidden="true"><path d="M60 300C56 220 66 150 60 80" stroke="#0e0a24" strokeWidth="9" fill="none" /><g fill="#0e0a24">{[-70, -40, -10, 20, 50, 80].map((a) => <ellipse key={a} cx="60" cy="78" rx="52" ry="7" transform={`rotate(${a - 90} 60 78) translate(46 0)`} />)}</g></svg>
@@ -147,21 +207,25 @@ function Lanterns() {
   )
 }
 
-export default function Places({ place }) {
+export default function Places({ place, scene }) {
+  if (place === 'chennai' && scene === 'invite' && WEBGL2) return <Env3D scene="rooftop" />
+  if (place === 'london' && WEBGL2) return <Env3D scene="london" />
   if (place === 'london') {
     return (
       <>
         <div className="moon dim" />
-        <Snow />
         <LondonSkyline />
         <div className="fog" /><div className="fog two" />
         <div className="river" /><div className="trails" /><div className="trails back" />
         <div className="floor london" />
         <StreetLamp side="left" /><StreetLamp side="right" />
+        <Snow />
       </>
     )
   }
+  if (place === 'airport' && WEBGL2) return <Env3D scene="airport" />
   if (place === 'airport') return <Airport />
+  if (place === 'chennai' && WEBGL2) return <><Env3D scene="airport" /><Lanterns /><FairyLights /></>
   if (place === 'chennai') return <><Gopuram /><Skyline /><Lanterns /><Floor /><FairyLights /></>
   return null
 }

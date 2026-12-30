@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import Globe from '../components/Globe'
+import Globe3D from '../components/Globe3D'
+import { WEBGL2 } from '../components/env/Env3D'
 
 const SECONDS = 13
 const HOURS = 9
@@ -27,7 +29,7 @@ export default function Flight({ onLand }) {
     <div className="flight">
       <h2>London → Chennai</h2>
       <div className="window">
-        <Globe progress={progress} />
+        {WEBGL2 ? <Globe3D progress={progress} /> : <Globe progress={progress} />}
         <div className="glare" />
         <div className="shade" />
       </div>

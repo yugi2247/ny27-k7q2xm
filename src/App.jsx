@@ -65,7 +65,7 @@ export default function App() {
         <Sky dim={place === 'airport' ? 0.35 : place === 'air' ? 0 : 1} />
         <AnimatePresence>
           <motion.div key={`scenery-${place}`} className="scenery" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1.2 }}>
-            <Places place={place} />
+            <Places place={place} scene={scene} />
           </motion.div>
         </AnimatePresence>
         {(scene === 'celebrate' || scene === 'finale') && <Fireworks fx={fx} />}

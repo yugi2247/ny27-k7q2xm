@@ -2,10 +2,12 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useLoader } from '@react-three/fiber'
 import { KISS_YAW, KISS_T, kissTime, smooth } from '../../animations/kiss'
 import SafeCanvas, { COARSE } from './SafeCanvas'
+import CharLight from './CharLight'
 import { shrinkTextures } from '../../animations/shrink'
 import Blob from './Blob'
 import { Box3, Color, CylinderGeometry, ExtrudeGeometry, MathUtils, Mesh, MeshStandardMaterial, Shape, SkinnedMesh, BufferGeometry, BufferAttribute, Float32BufferAttribute, CanvasTexture, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three'
 import modelUrl from '../../assets/me.glb?url'
+import bagUrl from '../../assets/models/bag.glb?url'
 import { AvatarLoader } from '../../animations/AvatarLoader'
 import { aim, collectBones, turn } from '../../animations/pose'
 import { createRig } from '../../animations/clips'
@@ -34,13 +36,33 @@ const caseShape = (() => {
   return new ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 8 })
 })()
 
+// The real hard-shell trolley case (GLB). It rides in the same rig as the drawn case below, which stays as the fallback until the model has loaded.
+function BagModel({ onReady }) {
+  const gltf = useLoader(AvatarLoader, bagUrl)
+  const node = useMemo(() => {
+    const n = gltf.scene.clone(true)
+    n.traverse((o) => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.isMeshStandardMaterial) m.envMapIntensity = 1.2 }) })
+    const box = new Box3().setFromObject(n), h = box.max.y - box.min.y
+    const k = 0.98 / h
+    n.scale.multiplyScalar(k)
+    const b2 = new Box3().setFromObject(n), c = b2.getCenter(new Vector3())
+    n.position.set(-c.x, -b2.min.y + 0.01, -c.z)
+    return n
+  }, [gltf])
+  useEffect(() => { onReady?.() }, [onReady])
+  return <primitive object={node} />
+}
+
 // A navy hard-shell trolley case: rounded body, ribs, gold corners, spinner wheels, telescopic handle.
 function Suitcase({ box, rod, wheels }) {
+  const [ready, setReady] = useState(false)
   const gold = { color: '#e8b23d', metalness: 0.6, roughness: 0.3 }
   const dark = { color: '#0f172a', roughness: 0.5 }
   const wheel = [[-0.17, 0.12], [0.17, 0.12], [-0.17, -0.12], [0.17, -0.12]]
   return (
     <group ref={box}>
+      <Suspense fallback={null}><BagModel onReady={() => setReady(true)} /></Suspense>
+      <group visible={!ready}>
       <group position={[0, 0.41, 0]}>
         <mesh geometry={caseShape} position={[0, 0, -0.05]}><meshStandardMaterial color="#244a78" roughness={0.38} metalness={0.15} /></mesh>
         {[-0.14, -0.07, 0, 0.07, 0.14].map((x) => [0.1, -0.1].map((z) => (
@@ -62,6 +84,7 @@ function Suitcase({ box, rod, wheels }) {
       <group ref={rod}>
         {[-0.07, 0.07].map((x) => <mesh key={x} position={[x, 0.5, 0]}><boxGeometry args={[0.014, 1, 0.014]} /><meshStandardMaterial color="#aab2c0" metalness={0.8} roughness={0.3} /></mesh>)}
         <mesh position={[0, 1, 0]}><boxGeometry args={[0.2, 0.028, 0.035]} /><meshStandardMaterial {...dark} /></mesh>
+      </group>
       </group>
     </group>
   )
@@ -344,6 +367,7 @@ export default function Him3D(props) {
       <div className="model" role="img" aria-label="Me, as a 3D character">
         {/* framed so his feet and head line up with her drawing */}
         <SafeCanvas
+          shadows="percentage"
           resize={{ offsetSize: true }}
           camera={{ fov: 21.6, position: [0, 1.33, 7.45] }}
           onCreated={({ camera }) => camera.lookAt(0, 1.33, 0)}
@@ -352,6 +376,7 @@ export default function Him3D(props) {
           <hemisphereLight args={['#ffe9dc', '#38306a', 2]} />
           <directionalLight position={[1.5, 2.5, 3]} intensity={1.7} color="#ffe2bd" />
           <directionalLight position={[-3, 2, -2]} intensity={2.2} color="#ff7aa8" />
+          <CharLight />
           <Suspense fallback={null}>
             <Avatar {...props} />
           </Suspense>

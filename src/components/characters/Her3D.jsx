@@ -2,6 +2,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useLoader } from '@react-three/fiber'
 import { KISS_YAW, KISS_T, kissTime, smooth } from '../../animations/kiss'
 import SafeCanvas, { COARSE } from './SafeCanvas'
+import CharLight from './CharLight'
 import { shrinkTextures } from '../../animations/shrink'
 import Blob from './Blob'
 import { Box3, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Matrix4, Mesh, MeshStandardMaterial, MathUtils, Shape, SkinnedMesh, SphereGeometry, SRGBColorSpace, TorusGeometry, TubeGeometry, CatmullRomCurve3, Vector3 } from 'three'
@@ -224,6 +225,7 @@ export default function Her3D({ turnable, ...props }) {
     <Fallback spare={spare}>
       <div className="model" role="img" aria-label="Chetu, as a 3D character">
         <SafeCanvas
+          shadows="percentage"
           resize={{ offsetSize: true }}
           camera={{ fov: 21.6, position: [0, 1.33, 7.45] }}
           onCreated={({ camera }) => camera.lookAt(0, 1.33, 0)}
@@ -232,6 +234,7 @@ export default function Her3D({ turnable, ...props }) {
           <hemisphereLight args={['#ffe9dc', '#38306a', 2]} />
           <directionalLight position={[1.5, 2.5, 3]} intensity={1.7} color="#ffe2bd" />
           <directionalLight position={[-3, 2, -2]} intensity={2.2} color="#ff7aa8" />
+          <CharLight />
           <Suspense fallback={null}>
             <Avatar {...props} />
           </Suspense>
