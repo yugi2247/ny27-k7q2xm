@@ -229,3 +229,6 @@ The journey is written as "how I'd get to you": it never claims you are really f
 
 ### v94
 - Trolley: the earlier `bag.glb` had been over-simplified and had lost parts of the case (wheels, trim, handle pieces), which is why it looked cut off. It is now rebuilt from the original download (all 5 parts, 125k triangles, 512 px textures, 3.5 MB).
+
+### v95
+- Trolley left side: the character canvas was narrower than the case, so the WebGL canvas edge cut off the case's left part (and left wheels). The canvases are now wider (220% of the actor, still centred), so the whole case renders in every scene.
