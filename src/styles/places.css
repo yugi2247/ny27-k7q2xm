@@ -237,5 +237,5 @@
 
 /* page 1: fireworks film behind the invitation (no sound; the wheel stays centred when the screen is tall) */
 .eye-video { position: absolute; inset: 0; overflow: hidden; background: #05030f; }
-.eye-video video { width: 100%; height: 100%; object-fit: cover; object-position: 47% 50%; pointer-events: none; }
+.eye-video video { width: 100%; height: 100%; object-fit: cover; object-position: 48% 50%; pointer-events: none; }
 .eye-video-shade { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 55%, transparent 35%, #05030f99 100%), linear-gradient(#05030f66, transparent 30%, transparent 65%, #05030fb3); }

@@ -222,3 +222,7 @@ The journey is written as "how I'd get to you": it never claims you are really f
 ### v92
 - Page 1 background is now your London Eye fireworks film (`src/assets/video/eye-fireworks.mp4`, re-encoded to 1024 px wide, no audio track, muted, looping, centred on the wheel). The 3D Eye scene is kept in the repo but unused.
 - Page 4: the extra small planes moved forward so they show on either side of the boy, slightly dimmed so the white ones do not vanish into the lit terminal; all still have full lights.
+
+### v93
+- Page 1 background replaced with the new fireworks film (9 s loop, 1280 px, muted, no audio track).
+- Contact shadows (`Blob.jsx`) now drawn by a tiny shader that fades to a round disc, with no texture. Some GPUs drew the old texture as a hard dark rectangle under the trolley and feet.

@@ -1,24 +1,24 @@
 import { useMemo } from 'react'
-import { CanvasTexture } from 'three'
+import { ShaderMaterial } from 'three'
 
 // A soft contact shadow lying on the floor (world y = 0), so it always sits under the feet whatever the screen shape.
+// The fade is worked out in the shader and cut to a round disc, so it can never show up as a square (no texture involved).
 export default function Blob({ blobRef, x = 0, z = 0, size = 1, opacity = 0.85 }) {
-  const map = useMemo(() => {
-    const c = document.createElement('canvas')
-    c.width = c.height = 128
-    const g = c.getContext('2d')
-    const grad = g.createRadialGradient(64, 64, 4, 64, 64, 62)
-    grad.addColorStop(0, 'rgba(5,3,15,1)')
-    grad.addColorStop(0.55, 'rgba(5,3,15,0.6)')
-    grad.addColorStop(1, 'rgba(5,3,15,0)')
-    g.fillStyle = grad
-    g.fillRect(0, 0, 128, 128)
-    return new CanvasTexture(c)
-  }, [])
+  const mat = useMemo(() => new ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false,
+    uniforms: { uOp: { value: opacity } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec2 vUv; uniform float uOp;
+      void main(){
+        float r = length(vUv - 0.5) * 2.0;
+        if (r >= 1.0) discard;
+        float a = (1.0 - smoothstep(0.0, 1.0, r)); a = a * a * uOp;
+        gl_FragColor = vec4(0.02, 0.012, 0.06, a);
+      }`,
+  }), [opacity])
   return (
-    <mesh ref={blobRef} position={[x, 0.004, z]} rotation={[-Math.PI / 2, 0, 0]} scale={size} renderOrder={-1}>
+    <mesh ref={blobRef} position={[x, 0.004, z]} rotation={[-Math.PI / 2, 0, 0]} scale={size} renderOrder={-1} material={mat}>
       <planeGeometry args={[1, 1]} />
-      <meshBasicMaterial map={map} transparent opacity={opacity} depthWrite={false} />
     </mesh>
   )
 }
