@@ -154,14 +154,14 @@ function measure(wrap, len, nose) {
   return { tipL: at(iL), tipR: at(iR), fin: at(iF), zNose, zTail, yc: (y0 + y1) / 2, r: Math.max((y1 - y0) / 2, len * 0.04), span: xmax - xmin, ymax }
 }
 
-function Aircraft({ x, z, len = 26, move = 0, taxiFrom = 0, flip = false, url = planeUrl, nose = 1 }) {
+function Aircraft({ x, z, len = 26, move = 0, taxiFrom = 0, flip = false, url = planeUrl, nose = 1 , tone = 1}) {
   const gltf = useLoader(AvatarLoader, url)
   const g = useRef(), strobe = useRef(), beacon = useRef()
   const win = useRef()
   const { node, m } = useMemo(() => {
     const s = gltf.scene.clone(true)
     fit(s, len)
-    s.traverse((o) => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.envMapIntensity = 1.1 } })
+    s.traverse((o) => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.envMapIntensity = 1.1; if (tone !== 1 && o.material.color) o.material.color.multiplyScalar(tone) } })
     const wrap = new Object3D(); wrap.add(s)
     return { node: wrap, m: measure(wrap, len, nose) }
   }, [gltf, len, nose])
@@ -280,12 +280,10 @@ export default function AirportClassic() {
       {/* Air India A320 parked on the left, the Union Jack private jet on the right facing the other way; an airliner and a jet taxi past behind them */}
       <Aircraft x={-12} z={-27} len={24} />
       <Aircraft x={22} z={-34} len={20} url={voyagerUrl} flip />
-      <Aircraft x={-36} z={-33} len={13} url={jetUrl} />
-      <Aircraft x={-22} z={-36} len={12} url={voyagerUrl} flip />
-      <Aircraft x={8} z={-31} len={12} url={jetUrl} flip />
-      <Aircraft x={-2} z={-36} len={11} url={voyagerUrl} />
-      <Aircraft x={40} z={-36} len={13} url={jetUrl} />
-      <Aircraft x={0} z={-41} len={17} url={jetUrl} move={1.1} taxiFrom={30} flip />
+      <Aircraft x={-25} z={-20} len={12} url={jetUrl} tone={0.8} />
+      <Aircraft x={27} z={-22} len={12} url={voyagerUrl} flip tone={0.85} />
+      <Aircraft x={10} z={-24} len={9} url={jetUrl} flip tone={0.8} />
+      <Aircraft x={0} z={-41} len={17} url={jetUrl} move={1.1} taxiFrom={30} flip tone={0.6} />
       <Aircraft x={0} z={-70} len={20} move={2.2} taxiFrom={10} flip />
       <Aircraft x={0} z={-78} len={18} url={voyagerUrl} move={-1.5} taxiFrom={90} />
       <Approach />

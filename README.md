@@ -218,3 +218,7 @@ The journey is written as "how I'd get to you": it never claims you are really f
 - Sound: the page asks the song to play on load and the button reads "Sound on" straight away; the first touch completes it where the browser blocks autoplay.
 - Suitcase: forced fully opaque, no shadow casting or receiving (removes the see-through, dark-banded lower half seen on some GPUs).
 - Credits: the "3D models" card is removed; the roll now scrolls fully off the top of the screen and stays gone.
+
+### v92
+- Page 1 background is now your London Eye fireworks film (`src/assets/video/eye-fireworks.mp4`, re-encoded to 1024 px wide, no audio track, muted, looping, centred on the wheel). The 3D Eye scene is kept in the repo but unused.
+- Page 4: the extra small planes moved forward so they show on either side of the boy, slightly dimmed so the white ones do not vanish into the lit terminal; all still have full lights.

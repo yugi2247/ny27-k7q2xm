@@ -3,6 +3,17 @@ import { Skyline, Floor } from './Rooftop'
 import AirportLife from './AirportLife.jsx'
 import Env3D, { WEBGL2 } from './env/Env3D'
 import Airliner from './Airliner'
+import eyeVideo from '../assets/video/eye-fireworks.mp4'
+
+// Page 1 background: the London Eye fireworks film, silent, looping, covering the screen.
+function EyeVideo() {
+  return (
+    <div className="eye-video" aria-hidden="true">
+      <video src={eyeVideo} autoPlay muted loop playsInline preload="auto" disablePictureInPicture />
+      <div className="eye-video-shade" />
+    </div>
+  )
+}
 
 // Snow falls through the air, settles on the pavement for a moment, then melts into a wet sheen with little ripples.
 function Snow() {
@@ -208,8 +219,8 @@ function Lanterns() {
 }
 
 export default function Places({ place, scene }) {
-  if (place === 'eye' && WEBGL2) return <Env3D scene="eye" />
-  if (place === 'eye') return <><LondonSkyline /><div className="fog" /><div className="floor london" /></>
+  if (place === 'eye') return <EyeVideo />
+  if (false) return <><LondonSkyline /><div className="fog" /><div className="floor london" /></>
   if (place === 'london' && WEBGL2) return <Env3D scene="london" />
   if (place === 'london') {
     return (
