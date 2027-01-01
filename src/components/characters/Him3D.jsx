@@ -58,10 +58,17 @@ function Suitcase({ box, rod, wheels }) {
   const [ready, setReady] = useState(false)
   const gold = { color: '#e8b23d', metalness: 0.6, roughness: 0.3 }
   const dark = { color: '#0f172a', roughness: 0.5 }
-  const wheel = [[-0.17, 0.12], [0.17, 0.12], [-0.17, -0.12], [0.17, -0.12]]
+  const wheel = [[-0.19, 0.095], [0.19, 0.095], [-0.19, -0.095], [0.19, -0.095]]
   return (
     <group ref={box}>
       <Suspense fallback={null}><BagModel onReady={() => setReady(true)} /></Suspense>
+      <group visible={!ready}>{wheel.map(([x, z], i) => (
+        <group key={i} position={[x, 0.034, z]} ref={(g) => { if (wheels) wheels.current[i] = g }}>
+          <mesh position={[0, 0.036, 0]}><boxGeometry args={[0.05, 0.03, 0.05]} /><meshStandardMaterial color="#1a1d24" roughness={0.5} /></mesh>
+          <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.034, 0.034, 0.028, 18]} /><meshStandardMaterial color="#14161b" roughness={0.6} /></mesh>
+          <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.016, 0.016, 0.032, 12]} /><meshStandardMaterial color="#cbd5e1" metalness={0.7} roughness={0.3} /></mesh>
+        </group>
+      ))}</group>
       <group visible={!ready}>
       <group position={[0, 0.41, 0]}>
         <mesh geometry={caseShape} position={[0, 0, -0.05]}><meshStandardMaterial color="#244a78" roughness={0.38} metalness={0.15} /></mesh>
@@ -74,13 +81,6 @@ function Suitcase({ box, rod, wheels }) {
         <mesh position={[0, 0.335, 0]}><boxGeometry args={[0.16, 0.035, 0.05]} /><meshStandardMaterial {...dark} /></mesh>
         <mesh position={[0, 0, 0.145]}><boxGeometry args={[0.1, 0.06, 0.008]} /><meshStandardMaterial color="#d9d2c0" roughness={0.6} /></mesh>
       </group>
-      {wheel.map(([x, z], i) => (
-        <group key={i} position={[x, 0.045, z]} ref={(g) => { if (wheels) wheels.current[i] = g }}>
-          <mesh position={[0, 0.03, 0]}><boxGeometry args={[0.05, 0.05, 0.05]} /><meshStandardMaterial {...dark} /></mesh>
-          <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.045, 0.045, 0.032, 16]} /><meshStandardMaterial {...dark} /></mesh>
-          <mesh position={[0, 0.025, 0]}><boxGeometry args={[0.036, 0.012, 0.012]} /><meshStandardMaterial color="#cbd5e1" /></mesh>
-        </group>
-      ))}
       </group>
       {/* the drawn handle is only the stand-in until the real case (with its own handle) has loaded */}
       <group ref={rod} visible={!ready}>

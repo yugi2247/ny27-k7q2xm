@@ -226,3 +226,6 @@ The journey is written as "how I'd get to you": it never claims you are really f
 ### v93
 - Page 1 background replaced with the new fireworks film (9 s loop, 1280 px, muted, no audio track).
 - Contact shadows (`Blob.jsx`) now drawn by a tiny shader that fades to a round disc, with no texture. Some GPUs drew the old texture as a hard dark rectangle under the trolley and feet.
+
+### v94
+- Trolley: the earlier `bag.glb` had been over-simplified and had lost parts of the case (wheels, trim, handle pieces), which is why it looked cut off. It is now rebuilt from the original download (all 5 parts, 125k triangles, 512 px textures, 3.5 MB).
