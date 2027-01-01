@@ -13,8 +13,8 @@ export default function Surprise({ onOpened }) {
   return (
     <>
       <motion.div className="caption" {...rise(0.4)} {...(open && { animate: { opacity: 0 } })}>
-        <h2>Someone has a little message for you...</h2>
-        <p>{open ? '' : 'Tap the envelope to open it.'}</p>
+        <h2>Someone wrote you a few words, and kept them close...</h2>
+        <p>{open ? '' : 'Open the envelope, softly.'}</p>
       </motion.div>
       <motion.div
         className="envelope-spot"

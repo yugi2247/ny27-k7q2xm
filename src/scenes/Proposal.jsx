@@ -18,8 +18,8 @@ export default function Proposal({ onOpen, onYes, onAnswer }) {
       <AnimatePresence>
         {(step === 'closed' || step === 'opened') && (
           <motion.div className="caption" key="hint" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.5 } }} exit={{ opacity: 0 }}>
-            <h2>One last thing...</h2>
-            <p>{step === 'closed' ? 'Tap the little box.' : ''}</p>
+            <h2>One last thing, my love...</h2>
+            <p>{step === 'closed' ? 'Open the little box.' : ''}</p>
           </motion.div>
         )}
       </AnimatePresence>

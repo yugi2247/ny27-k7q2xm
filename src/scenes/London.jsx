@@ -11,8 +11,8 @@ export default function London({ onFly }) {
   return (
     <>
       <motion.div className="caption" {...rise(0.4)}>
-        <h2>London. A cold night, and my mind is far away...</h2>
-        <p>{done ? 'All packed.' : 'Tap to pack for the trip.'}</p>
+        <h2>London sleeps in the rain, and my heart has already left for you...</h2>
+        <p>{done ? 'Everything I love is packed.' : 'Touch each thing I will carry to you.'}</p>
       <motion.div className="packing" {...rise(1.2)}>
         {!done && PACKING.map((item) => (
           <button key={item} className={packed.includes(item) ? 'packed' : ''} onClick={() => pack(item)} aria-pressed={packed.includes(item)}>

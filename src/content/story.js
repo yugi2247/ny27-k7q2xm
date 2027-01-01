@@ -1,8 +1,8 @@
 // Words you may want to change. The New Year letter itself lives in src/scenes/Letter.jsx.
 export const PROPOSAL = {
-  lines: ['Chetu,', 'No distance has ever changed how I feel about you.', 'Will you be mine? ❤️'],
+  lines: ['Chetu,', 'No distance has ever moved my heart away from you.', 'Will you be mine, for all the years to come? ❤️'],
   yes: ['Yes ❤️', 'Always ✨'],
-  after: 'Then this is going to be our best year yet.',
+  after: 'Then let this be the year our dreams begin to bloom.',
 }
 
 export const PACKING = ['Passport', 'Letter for Chetu', 'Small velvet box']
@@ -29,6 +29,7 @@ export const CREDITS = [
   { role: 'Let’s make 2027 a year of', names: ['Better health', 'Happiness', 'New beginnings', 'Countless memories', 'Little steps towards the future we dream of'] },
   { role: 'Coming soon', names: ['A home we share', 'Breakfasts together', 'Our own little family'] },
   { role: 'Sequel, 2027', names: ['Healthier, happier and together'] },
+  { role: '3D models', names: ['London Eye by mohamedhussien', 'London taxi (LTI TX4) by Nieve5677', 'London map by jack.simmons', 'London bus by Libau Media and robinmikart', 'Mini Cooper and airport pack with thanks to their makers', 'CC BY 4.0, from Sketchfab'] },
   { role: 'No distance was harmed', names: ['in the making of this love story'] },
   { big: 'I love you, Chetu ❤️' },
   { role: 'Dedicated with all my love', names: ['Your lovely mama dedicates', 'this story to you'] },

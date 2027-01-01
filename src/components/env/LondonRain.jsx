@@ -4,9 +4,11 @@ import { AdditiveBlending, BackSide, BoxGeometry, DoubleSide, ShaderMaterial, In
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { PMREMGenerator } from 'three'
-import { RealBus, RealCar } from './Vehicles'
+import { RealBus, RealTaxi, RealMini } from './Vehicles'
 import busUrl from '../../assets/models/bus.glb?url'
-import carUrl from '../../assets/models/car.glb?url'
+import taxiUrl from '../../assets/models/taxi.glb?url'
+import miniUrl from '../../assets/models/mini.glb?url'
+import { Streetlights, Pavements, Terrace } from './LondonStreet'
 import { COARSE } from '../characters/SafeCanvas'
 
 const LAMPS = [[-1.5, -2.6], [1.5, -2.6]]   // x, z of the two street lamps
@@ -70,7 +72,7 @@ export function City() {
   return <CityMesh items={items} />
 }
 
-function CityMesh({ items }) {
+export function CityMesh({ items, brick = 0 }) {
   const inst = useMemo(() => {
     const geo = new BoxGeometry(1, 1, 1); geo.translate(0, 0.5, 0)
     const material = new ShaderMaterial({
@@ -87,15 +89,23 @@ function CityMesh({ items }) {
         void main(){
           float side = step(0.5, abs(vN.x));
           vec2 uv = vec2(mix(vW.x, vW.z, side), vW.y);
-          vec2 cell = floor(uv * vec2(2.0, 1.5));
-          vec2 f = fract(uv * vec2(2.0, 1.5));
+          vec2 sc = uv * vec2(2.0, 1.5);
+          vec2 cell = floor(sc);
+          vec2 f = fract(sc);
+          // filtered window edges: the panes stay smooth as the camera drifts and melt into an even glow when they get too small to resolve (this is what made the skyline shimmer)
+          vec2 w = fwidth(sc) * 0.8 + 1e-4;
           float on = step(0.6, h(cell + vId * 3.7));
-          float win = on * step(0.2, f.x) * step(f.x, 0.8) * step(0.25, f.y) * step(f.y, 0.75) * step(0.5, abs(vN.x) + abs(vN.z)) * step(vN.y, 0.5);
+          float px = smoothstep(0.2 - w.x, 0.2 + w.x, f.x) * (1.0 - smoothstep(0.8 - w.x, 0.8 + w.x, f.x));
+          float py = smoothstep(0.25 - w.y, 0.25 + w.y, f.y) * (1.0 - smoothstep(0.75 - w.y, 0.75 + w.y, f.y));
+          float res = 1.0 - smoothstep(0.3, 0.6, max(w.x, w.y));
+          float facade = step(0.5, abs(vN.x) + abs(vN.z)) * step(vN.y, 0.5);
+          float win = on * mix(0.3, px * py, res) * facade;
           float warm = h(cell + 11.3);
           vec3 lit = mix(vec3(1.7, 1.05, 0.4), vec3(0.8, 1.2, 1.9), step(0.8, warm));
           float dist = length(vW.xz - vec2(0.0, 6.0));
           float fog = smoothstep(20.0, 90.0, dist);
           vec3 body = mix(vec3(0.035, 0.04, 0.11), vec3(0.2, 0.14, 0.3), fog * 0.9);
+          body *= mix(vec3(1.0), vec3(2.1, 1.25, 1.0), step(0.5, h(vec2(vId, 3.1))) * ${brick.toFixed(1)});
           body += vec3(0.05, 0.04, 0.09) * smoothstep(0.0, 14.0, vW.y) * (1.0 - fog);
           vec3 col = mix(body, lit, win * (1.0 - fog * 0.55));
           gl_FragColor = vec4(col, 1.0);
@@ -127,7 +137,7 @@ function Lamp({ x, z }) {
   const shaft = useMemo(() => ({
     transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
     vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float rim = pow(abs(dot(normalize(vN), vV)), 1.6); float a = pow(1.0 - vUv.y, 1.7) * rim * 0.55; gl_FragColor = vec4(vec3(1.0, .72, .38) * a, a); }',
+    fragmentShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float rim = pow(abs(dot(normalize(vN), vV)), 1.6); float a = pow(max(1.0 - vUv.y, 0.0), 1.7) * rim * 0.55; gl_FragColor = vec4(vec3(1.0, .72, .38) * a, a); }',
   }), [])
   return (
     <group position={[x, 0, z]}>
@@ -283,7 +293,9 @@ export default function LondonRain() {
   const group = useRef()
   useFrame(({ camera, clock }) => {
     const t = clock.elapsedTime
-    camera.position.x = Math.sin(t * 0.13) * 0.16
+    camera.position.x = 2.4 + Math.sin(t * 0.13) * 0.2   // seen from a little to his right, still looking at him in the middle
+    camera.position.z = 7 - (0.5 + 0.5 * Math.sin(t * 0.07)) * 0.5
+    camera.rotation.y = 0.125 + Math.sin(t * 0.1) * 0.008
     camera.position.y = 1.2 + Math.sin(t * 0.21) * 0.03
   })
   return (
@@ -293,10 +305,13 @@ export default function LondonRain() {
       {LAMPS.map(([x, z]) => <Lamp key={x} x={x} z={z} />)}
       <hemisphereLight args={['#7e8ad8', '#1b1236', 1.4]} />
       <directionalLight position={[3, 6, 8]} intensity={1.1} color="#ffd9a8" />
-      <Road />
+      <Road /><Pavements /><Terrace /><Streetlights />
+      {/* warm light from the lamps, so the passing cars and buses pick it up */}
+      {[-9, 0, 9].map((x) => <pointLight key={x} position={[x, 3, -11.6]} intensity={26} distance={15} decay={2} color="#ffb06a" />)}
       <RealBus url={busUrl} lane={LANE.east} dir={1} speed={3.2} offset={50} span={130} scale={0.62} />
       <RealBus url={busUrl} lane={LANE.west} dir={-1} speed={2.8} offset={105} span={130} scale={0.62} />
-      <RealCar url={carUrl} lane={LANE.west} dir={-1} speed={5} offset={20} span={130} />
+      <RealTaxi url={taxiUrl} lane={LANE.east} dir={1} speed={4.4} offset={95} span={130} scale={0.85} />
+      <RealMini url={miniUrl} lane={LANE.west} dir={-1} speed={5} offset={20} span={130} scale={0.85} />
       <WetGround />
       <Rain />
     </group>

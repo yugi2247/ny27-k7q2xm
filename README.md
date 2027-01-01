@@ -161,3 +161,50 @@ The journey is written as "how I'd get to you": it never claims you are really f
 - v80: the airport scene is now real 3D: your Air India plane (nav lights, strobes) parked at a gate, a second plane taxiing, a jet landing in the distance, a lit terminal, control tower, floodlights and runway lights, with glow and reflections on the wet apron. The airport diorama model was a bird's-eye map, so the terminal is drawn in code instead.
 - v81: the two characters now have image-based lighting (soft environment reflections on skin, cloth and shoes) and real soft shadows cast on the ground from a key light, instead of only the drawn blob.
 - v82: three upgrades. (1) the opening page is a real 3D Chennai rooftop at night (gopuram, skyline, twinkling fairy lights, drifting lanterns, big moon); (2) the flight window shows a real 3D globe with city lights, the glowing route and the Air India plane flying it; (3) every page after he lands in Chennai uses your airport pack (terminal, control tower, hangar, jet bridge, stairs, bus, trucks) with the parked and taxiing planes.
+- v83: the first three pages rebuilt around the new downloads. Page 1 is the real London Eye (scanned model, re-lit for moonlight, ring of warm and colour-shifting bulbs, mirror river, city lights, slow push-in camera). Page 2 gets lamp posts down both kerbs (instanced), pavements, a lit shop-front terrace, the London taxi (TX4) and the Mini Cooper driving the road with spinning wheels, headlights and tail lights (the Lamborghini is gone). Page 3 now opens on the gate apron (Air India plane, terminal, stairs, lights), climbs out over a night map of London (made from the London 3D map download, which covers central London only), then the globe carries the route on to Chennai. Song playback has a Web Audio fallback if the browser refuses the `<audio>` element. 3D scenes are wrapped so a model that fails to load falls back to the plain background instead of blanking the page. Credits for the models roll in the finale.
+
+### Notes on the new assets
+- `london_eye`: a photogrammetry diorama of the Eye and the South Bank (daylight texture baked in), so the wheel is part of the scan, not a separate mesh. The night look is done in a shader; the bulb ring is added on top.
+- `lti_tx4_london_taxi`: exported lying on its tail (Z up); it is stood upright in code. Wheels are separate meshes and roll with the vehicle.
+- `mini_london.glb`: a Mini Cooper with a Union Jack roof (not a generic "London car").
+- `london_uk`: a 3D map of central London (buildings and roads), not the UK, and 85 MB, so it is baked to a night-styled image (`src/assets/london-map.jpg`). Chennai is not on it, so page 3 is a full-screen night map of London with the glowing route flying off the east edge toward Chennai (the globe and the airport window were removed from this page).
+- `airport_pack_total.glb`: one catalogue of separate pieces; the pack has no people, luggage trolleys or boarding gate pieces, so none were added.
+- Models: CC BY 4.0 (Sketchfab). Credits are in `src/content/story.js`.
+- v84: the 3D canvas now stays invisible (plain night gradient) until its models have loaded, instead of showing black; vehicle paint uses a real clear-coat and matte rubber tyres; the Eye's ragged scan edges fade into the dark.
+
+### Photorealism: what the downloaded models can and cannot do
+- London Eye: a photogrammetry scan with one baked daylight texture and no normal/roughness maps. The wheel reads well at night distance, but the surrounding scan is rough geometry; lighting cannot fix that. A clean modelled London Eye would be the real upgrade.
+- Taxi and Mini: good, detailed source models (760k and 332k vertices) but they are reduced to roughly 24k and 70k vertices so the single-file build stays near 35 MB. Full detail is possible if the file size limit is relaxed (deploy the folder build rather than a single file).
+- Airport pack: a stylised low-poly kit with flat palette colours; it will not look photographic at any lighting setting. A realistic airport kit would be needed.
+- London map: extruded OpenStreetMap-style blocks, rendered as a night bird's-eye image (central London only).
+- v83 (photorealism pass): the Eye scan is cropped to the wheel and its frame (the scanned riverside buildings looked like rubble up close) with the city skyline behind it, cable spokes and the bulb ring added, and the whole wheel kept in frame on phones. Taxi and Mini paint now has a clear lacquer coat, tyres are matte rubber, chrome is mirror-like, and the cab windows no longer glow orange. Honest limits: the airport pack is a stylised low-poly set (flat colours), and the London Eye is a photogrammetry scan; neither can be made photoreal by lighting alone.
+
+
+## v85 notes
+- Page 1: capsule lights and a glowing rim on the London Eye, plus six small lit hot-air balloons drifting behind it.
+- Page 2: the taxi's scanned flat rim discs are replaced by built alloy wheels (spokes, lip, hub, brake disc) on the original tyres.
+- Page 3: full-screen night map with the glowing route and plane.
+- Page 4 (Chennai): the airport kit is re-lit: window glazing is lit, the tower has a sweeping beacon, vehicles have head/tail lamps and strobes, stairs/tunnel/hangar have LED strips and light pools, aircraft have nose lights and window strips. The kit's models are still the stylised low-poly originals; only their lighting changed.
+
+## v86 notes
+- Page 1: only the 32 capsules light the Eye; livelier water; balloons sail across the sky and climb.
+- Page 2: city windows are anti-aliased (this was the flicker); camera moved to his right; he gets wet in the rain (darker, glossy, water beads).
+- Page 3: slower flight (26 s) that ends exactly on the Chennai marker.
+- Page 4: the earlier hand-built airport is back (`AirportClassic.jsx`) with stars; the low-poly pack airport (`AirportNight.jsx`) is kept in the repo but unused.
+- Trolley: the telescopic handle is always drawn, so his hand visibly holds it.
+- Song starts with the first touch anywhere on page 1. Page backgrounds are all night colours, so no orange flash between pages.
+
+## v87 notes
+- Black flashes on page 2: fixed shader maths that could produce invalid (NaN) pixels on some graphics chips (`pow` of a tiny negative number in the lamp-shaft and pavement shaders), which the bloom effect spread into full-screen black. Laptops with integrated graphics now also get the lighter rendering settings, and a lost graphics context is allowed to recover.
+- Trolley: only the case's own handle is shown (the drawn stand-in handle is for the loading fallback only); the case is sized so its handle top meets his hand.
+- Balloons drift about 3x slower.
+- Page 4: more aircraft facing both ways.
+- Story narration on every page now uses Playfair Display italic (`--story` in `global.css`).
+
+## v88 notes
+- Poetic rewrite of the captions and the proposal lines (`src/scenes/*.jsx`, `PROPOSAL` in `src/content/story.js`). The letter and the credits are unchanged.
+
+## v89 notes
+- Story font is now Lora italic (`--story` in `src/styles/global.css`; swap the `@fontsource` imports in `src/main.jsx` to change it).
+- Trolley: stands/pulls well clear of his legs and is lifted when it leans so the wheels never go under the floor.
+- Page 4: two new aircraft (`assets/models/voyager.glb`, the Union Jack private jet, and `assets/models/jet.glb`, a white airliner; textures were reduced to 512/1024 px WebP to keep the size down). Every aircraft now has port/starboard/tail lights, wing strobes, a belly beacon, lit cabin windows, a landing light with beam and a light pool on the apron; positions are measured from each model automatically.

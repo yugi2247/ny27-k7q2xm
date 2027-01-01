@@ -7,7 +7,7 @@ import { COARSE } from '../characters/SafeCanvas'
 const glow = (c, i) => new Color(c).multiplyScalar(i)
 function rnd(seed) { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647) }
 
-function Stars() {
+export function Stars() {
   const g = useMemo(() => {
     const r = rnd(9), pos = [], ph = []
     for (let i = 0; i < 520; i++) {
@@ -52,7 +52,7 @@ function Deck() {
   const pool = useMemo(() => ({
     transparent: true, depthWrite: false, blending: AdditiveBlending,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying vec2 vUv; void main(){ float a = exp(-pow((vUv.y - .72) * 4.5, 2.)) * smoothstep(0., .2, vUv.x) * smoothstep(1., .8, vUv.x); gl_FragColor = vec4(vec3(1., .55, .5) * a * .55, a); }',
+    fragmentShader: 'varying vec2 vUv; void main(){ float a = exp(-((vUv.y - .72) * 4.5) * ((vUv.y - .72) * 4.5)) * smoothstep(0., .2, vUv.x) * smoothstep(1., .8, vUv.x); gl_FragColor = vec4(vec3(1., .55, .5) * a * .55, a); }',
   }), [])
   return (
     <group>

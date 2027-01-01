@@ -1,8 +1,9 @@
 .app { background: var(--night); }
 .bg, .scenery { position: absolute; inset: 0; pointer-events: none; }
-.bg-chennai { background: radial-gradient(ellipse at 50% 108%, #a4466f 0%, var(--plum) 34%, #171a4a 66%, var(--night) 100%); }
-.bg-london { background: linear-gradient(#060a1d 0%, #111b44 50%, #3b4a78 80%, #c98a5a 100%); }
-.bg-airport { background: linear-gradient(#1b1447 0%, #6a2a6a 42%, #e9805c 78%, #ffcf8a 100%); }
+.bg-chennai { background: radial-gradient(ellipse at 50% 108%, #5a3a78 0%, #232460 40%, #12143a 70%, #0a0c26 100%); }
+.bg-eye { background: linear-gradient(#060a1d 0%, #14204f 52%, #2c2f6a 82%, #3a3a78 100%); }
+.bg-london { background: linear-gradient(#060a1d 0%, #111b44 50%, #26336a 80%, #3b4a78 100%); }
+.bg-airport { background: linear-gradient(#0b0e2c 0%, #1d1f56 50%, #3a3470 80%, #6a4a7a 100%); }
 .bg-air { background: #02030c; }
 
 .moon.dim { right: auto; left: 12%; top: 12%; width: clamp(48px, 9vmin, 90px); opacity: .55; filter: blur(1px); }
@@ -210,3 +211,26 @@
 /* ---- real 3D world behind the characters ---- */
 .env3d { position: absolute; inset: 0; pointer-events: none; }
 .env3d canvas { width: 100% !important; height: 100% !important; display: block; }
+
+/* flight window: gate apron, map of London, then the globe, cross-fading in one window */
+.fl-full { position: absolute; inset: 0; overflow: hidden; background: #050816; z-index: 0; pointer-events: none; }
+.fl-vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, transparent 45%, #02030ccc 100%), linear-gradient(#02030ccc, transparent 22%, transparent 70%, #02030ccc); }
+.flight > :not(.fl-full):not(h2) { position: relative; z-index: 1; text-shadow: 0 2px 10px #000; }
+.fl-mapbox { position: absolute; left: 0; transform-origin: 25.5% 39%; will-change: transform; }
+.fl-mapbox img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: saturate(1.15) brightness(1.15); }
+.fl-mapbox svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fl-route, .fl-route-glow { fill: none; stroke-linecap: round; stroke-dasharray: 1.6 2.2; animation: routedash 1.2s linear infinite; }
+.fl-route { stroke: #fff2c8; stroke-width: .45; }
+.fl-route-glow { stroke: #ff9f4a; stroke-width: 1.5; opacity: .85; }
+@keyframes routedash { to { stroke-dashoffset: -3.8; } }
+.fl-pin { fill: #fff6dc; }
+.fl-ping { fill: none; stroke: #ffcf7a; stroke-width: .35; transform-box: fill-box; transform-origin: center; animation: ping 1.8s ease-out infinite; }
+@keyframes ping { from { transform: scale(1); opacity: 1; } to { transform: scale(6); opacity: 0; } }
+.fl-lbl { position: absolute; font: 600 .78rem var(--serif, serif); color: #fff3d0; text-shadow: 0 0 8px #ff9f4a, 0 1px 3px #000; white-space: nowrap; }
+.fl-lbl.london { left: 25.5%; top: 39%; transform: translate(10px, 8px); }
+.fl-lbl.chennai { left: 88.75%; top: 56%; transform: translate(10px, 8px); }
+
+/* page 3 is the whole screen now: title at the top, readout at the bottom, the map behind */
+.flight { flex-direction: column; flex-wrap: nowrap; justify-content: flex-end; gap: 6px; padding: 78px 16px 70px; background: #050816; }
+.flight h2 { position: absolute; top: 108px; left: 0; right: 0; text-align: center; margin: 0; }
+.flight .hud, .flight .eta, .flight .land { flex-basis: auto; text-align: center; margin: 0; }

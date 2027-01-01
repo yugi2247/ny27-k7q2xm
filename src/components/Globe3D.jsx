@@ -77,7 +77,7 @@ function Earth({ progress }) {
         vec4 w = modelMatrix * vec4(position, 1.0);
         vVis = smoothstep(0.0, 0.25, dot(normalize(w.xyz), normalize(cameraPosition - w.xyz)) * 0.9 + 0.1);
         vec4 mv = viewMatrix * w;
-        gl_PointSize = size * ${COARSE ? '2.6' : '3.6'} * (5.6 / -mv.z);
+        gl_PointSize = size * ${COARSE ? '1.8' : '2.5'} * (5.6 / -mv.z);
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
@@ -179,7 +179,7 @@ export default function Globe3D({ progress }) {
         <Earth progress={progress} />
       </Suspense>
       <EffectComposer multisampling={0}>
-        <Bloom intensity={0.9} luminanceThreshold={0.85} luminanceSmoothing={0.3} mipmapBlur radius={0.7} />
+        <Bloom intensity={0.6} luminanceThreshold={0.9} luminanceSmoothing={0.3} mipmapBlur radius={0.7} />
         <Vignette eskil={false} offset={0.3} darkness={0.6} />
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       </EffectComposer>

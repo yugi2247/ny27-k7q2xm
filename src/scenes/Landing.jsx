@@ -10,7 +10,7 @@ export default function Landing() {
   }, [])
   return (
     <motion.div className="caption" key={arrived} {...rise(arrived ? 0 : 0.4)}>
-      <h2>{arrived ? '...and somewhere here, you are waiting.' : 'Chennai. New Year’s Eve.'}</h2>
+      <h2>{arrived ? '...and somewhere in this glow, you are waiting.' : 'Chennai, on the last night of the year.'}</h2>
     </motion.div>
   )
 }

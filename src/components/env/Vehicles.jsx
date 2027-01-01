@@ -51,7 +51,7 @@ export function Beam({ x, y, z, len = 6, wid = 3 }) {
   const mat = useMemo(() => ({
     transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying vec2 vUv; void main(){ float a = pow(1.0 - vUv.x, 1.6) * (1.0 - abs(vUv.y - .5) * 2.0); a = max(a, 0.0); gl_FragColor = vec4(vec3(1.0, .92, .72) * a * .5, a * .5); }',
+    fragmentShader: 'varying vec2 vUv; void main(){ float a = pow(max(1.0 - vUv.x, 0.0), 1.6) * (1.0 - abs(vUv.y - .5) * 2.0); a = max(a, 0.0); gl_FragColor = vec4(vec3(1.0, .92, .72) * a * .5, a * .5); }',
   }), [])
   // a beam of light lying on the wet road in front of the lamp
   return (
@@ -164,11 +164,36 @@ export function Car({ lane, dir, speed, offset, color, span = 56 }) {
 import { Suspense } from 'react'
 import { AvatarLoader } from '../../animations/AvatarLoader'
 import { useLoader } from '@react-three/fiber'
-import { Box3, BufferAttribute, BufferGeometry, Color, Matrix3, Mesh, Vector3, DoubleSide as DS } from 'three'
+import { MeshPhysicalMaterial, MeshStandardMaterial, CylinderGeometry, TorusGeometry, BoxGeometry, Box3, BufferAttribute, BufferGeometry, Color, Matrix3, Mesh, Vector3, DoubleSide as DS } from 'three'
 
 // Wheels are baked into the body meshes: find the round, thin, ground-level pieces (connected triangle groups), cluster them per wheel
 // (tyre + rim + hub + disc) and give every piece a pivot on that wheel's axle so the whole wheel rolls together.
-function splitWheels(root, length) {
+// A clean alloy wheel built from primitives: dark barrel, dished face, ten spokes, polished lip, hub cap, lug nuts and a brake disc.
+// Local z is the axle; `side` says which way is outward.
+const ALLOY = new MeshStandardMaterial({ color: '#c9ccd4', metalness: 1, roughness: 0.22, envMapIntensity: 2.4 })
+const BARREL = new MeshStandardMaterial({ color: '#16181d', metalness: 0.6, roughness: 0.55 })
+const DISC = new MeshStandardMaterial({ color: '#6b6f78', metalness: 0.9, roughness: 0.4, envMapIntensity: 1.6 })
+function alloyWheel(R, face, side, axis) {
+  const g = new Group(), inner = new Group()
+  g.add(inner)
+  g.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), axis)
+  const cyl = (r0, r1, h, mat, z, open = false) => { const m = new Mesh(new CylinderGeometry(r0, r1, h, 40, 1, open), mat); m.rotation.x = Math.PI / 2; m.position.z = z; inner.add(m); return m }
+  const z0 = side * face
+  cyl(R * 0.97, R * 0.97, face * 1.6, new MeshStandardMaterial({ color: '#16181d', metalness: 0.6, roughness: 0.55, side: DoubleSide }), 0, true)  // barrel
+  cyl(R * 0.62, R * 0.62, 0.012, DISC, -side * face * 0.35)                               // brake disc behind the spokes
+  cyl(R * 0.93, R * 0.93, 0.012, BARREL, z0 - side * face * 0.5)                          // dished face the spokes stand on
+  const lip = new Mesh(new TorusGeometry(R * 0.955, R * 0.05, 10, 48), ALLOY); lip.position.z = z0; inner.add(lip)
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2
+    const sp = new Mesh(new BoxGeometry(R * 0.72, R * 0.11, face * 0.22), ALLOY)
+    sp.position.set(Math.cos(a) * R * 0.52, Math.sin(a) * R * 0.52, z0 - side * face * 0.34); sp.rotation.z = a; inner.add(sp)
+  }
+  cyl(R * 0.2, R * 0.2, face * 0.3, ALLOY, z0 - side * face * 0.2)                        // hub cap
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; const n = cyl(R * 0.035, R * 0.035, face * 0.12, DISC, z0 - side * face * 0.12); n.position.x = Math.cos(a) * R * 0.3; n.position.y = Math.sin(a) * R * 0.3 }
+  return g
+}
+
+function splitWheels(root, length, minItems = 3, clean = false) {
   root.updateMatrixWorld(true)
   const meshes = []
   root.traverse((o) => { if (o.isMesh && o.geometry.index) meshes.push(o) })
@@ -219,7 +244,7 @@ function splitWheels(root, length) {
   }
   const wheels = []
   // a real wheel is built from several pieces (tyre, rim, hub, disc); lone discs are brakes or panels
-  const real = wheelsDef.filter((w) => w.items.length >= 3)
+  const real = wheelsDef.filter((w) => w.items.length >= minItems)
   if (real.length) {
     // the model may be authored slightly crooked: square the whole vehicle up so its axles lie exactly across the travel direction
     let sx = 0, sz = 0
@@ -231,6 +256,7 @@ function splitWheels(root, length) {
     const items = w.items.filter((p) => Math.abs(p.ax.dot(w.ax)) > 0.9)
     const axisW = w.ax.clone()
     const pivot = new Group()
+    const rimOf = clean ? items.reduce((a, b) => (b.d < a.d ? b : a)) : null
     for (const p of items) {
       const { o, c } = p
       const geo = o.geometry, idx = geo.index
@@ -259,7 +285,16 @@ function splitWheels(root, length) {
       geo.setIndex(keep)
       const wm = o.material.clone(); wm.normalMap = null; wm.roughness = Math.max(wm.roughness ?? 0.5, 0.5)
       const mesh = new Mesh(g, wm)
-      pivot.add(mesh)
+      if (p !== rimOf) pivot.add(mesh)   // a scanned flat rim disc is swapped for a properly built alloy wheel below
+    }
+    if (rimOf) {
+      // outward side of the axle, and how far the rim face sits from the tyre's centre
+      const side = Math.sign(w.cw.dot(w.ax)) || 1
+      let face = 0
+      const gp = rimOf.o.geometry.attributes.position
+      const tmp = new Vector3()
+      for (const v of rimOf.c.verts) { tmp.fromBufferAttribute(gp, v).applyMatrix4(rimOf.o.matrixWorld).sub(w.cw); face = Math.max(face, tmp.dot(w.ax) * side) }
+      pivot.add(alloyWheel(rimOf.d / 2, Math.max(face, 0.05), side, w.ax))
     }
     pivot.position.copy(w.cw)
     root.parent.add(pivot)
@@ -269,22 +304,57 @@ function splitWheels(root, length) {
 }
 
 function prepare(root, length, kind) {
+  if (kind === 'taxi') root.rotation.x = -Math.PI / 2   // the taxi was exported lying on its tail: Z is up and Y is its length
   root.traverse((o) => {
     if (!o.isMesh) return
     const mats = Array.isArray(o.material) ? o.material : [o.material]
-    mats.forEach((m) => {
+    o.material = mats.map((m) => {
+      m = m.clone()
       const n = (m.name || '').toLowerCase()
+      // car paint: real clear-coat over the colour; tyres: matte rubber (not every surface is glossy)
+      const paint = (kind === 'taxi' && n === 'carpaint') || (kind === 'mini' && n === 'kuzov_main_color') || (kind === 'bus' && /^palettematerial00[24]$/.test(n))
+      if (paint) { const q = new MeshPhysicalMaterial({ name: m.name, color: m.color, map: m.map, roughness: m.roughness, metalness: m.metalness, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, envMapIntensity: m.envMapIntensity }); q.clearcoat = 1; q.clearcoatRoughness = 0.06; m = q }
+      if (/tire|tyre|rubber/.test(n)) { m.roughness = 0.92; m.metalness = 0; m.envMapIntensity = 0.5 }
       if (m.transmission) { m.transmission = 0 }
-      if (n.includes('glass') && !n.includes('head')) {
-        m.transparent = true; m.opacity = 0.62; m.color = new Color('#151210'); m.roughness = 0.05
-        if (kind === 'bus') { m.emissive = new Color('#ffb060'); m.emissiveIntensity = 0.75 }
-        m.depthWrite = false; m.side = DS
+      const lamp = (c, i) => { m.emissive = new Color(c); m.emissiveIntensity = i; m.toneMapped = false }
+      const pane = (op) => { m.transparent = true; m.opacity = op; m.color = new Color('#151210'); m.roughness = 0.05; m.depthWrite = false; m.side = DS }
+      if (kind === 'taxi') {
+        // LTI TX4: black cab. Glass lenses carry the lamps; the yellow part on the roof is the TAXI sign.
+        if (n === 'clearglass') { m.transparent = false; m.opacity = 1; m.color = new Color('#fff6e0'); lamp('#fff2d0', 2.6) }
+        else if (n === 'redglass') { m.transparent = false; m.opacity = 1; m.color = new Color('#b00'); lamp('#ff1a1a', 2.6) }
+        else if (n === 'orangeglass') { m.transparent = false; m.opacity = 1; lamp('#ff8a1a', 1.2) }
+        else if (n === 'windowglass') { pane(0.7); m.emissive = new Color('#ffb060'); m.emissiveIntensity = 0.16 }
+        else if (n === 'material__4') lamp('#ffc21a', 2.2)
+        else if (n === 'carpaint') { m.color = new Color('#16181f'); m.roughness = 0.28; m.metalness = 0.45; m.envMapIntensity = 2.4 }
+      } else if (kind === 'mini') {
+        // Mini Cooper (Union Jack roof)
+        if (n === 'glass_front_lights') { m.transparent = false; m.opacity = 1; m.color = new Color('#fff6e0'); lamp('#fff2d0', 2.8) }
+        else if (n === 'glass_backlights') { m.transparent = false; m.opacity = 1; lamp('#ff1a1a', 3) }
+        else if (n === 'back_lights_emissive_color_01') lamp('#ff1a1a', 3.5)
+        else if (n === 'glass_windows') { pane(0.62); m.emissive = new Color('#ffb060'); m.emissiveIntensity = 0.15 }
+        else if (n === 'kuzov_main_color') { m.roughness = 0.2; m.metalness = 0.25; m.emissive = new Color('#3a0e00'); m.emissiveIntensity = 0.5 }
+      } else {
+        if (n.includes('glass') && !n.includes('head')) {
+          pane(0.62)
+          if (kind === 'bus') { m.emissive = new Color('#ffb060'); m.emissiveIntensity = 0.75 }
+        }
+        if (n.includes('headlight')) lamp('#fff2d0', 3)
+        if (n.includes('tail')) lamp('#ff1a1a', 4)
+        if (kind === 'bus' && /^palettematerial00[24]$/.test(n)) { m.map = null; m.color = new Color('#e01a30'); m.metalness = 0.15; m.roughness = 0.35; m.emissive = new Color('#4a0610'); m.emissiveIntensity = 0.7 } // London red
       }
-      if (n.includes('headlight')) { m.emissive = new Color('#fff2d0'); m.emissiveIntensity = 3; m.toneMapped = false }
-      if (n.includes('tail')) { m.emissive = new Color('#ff1a1a'); m.emissiveIntensity = 4; m.toneMapped = false }
-      if (kind === 'bus' && /^palettematerial00[24]$/.test(n)) { m.map = null; m.color = new Color('#e01a30'); m.metalness = 0.15; m.roughness = 0.35; m.emissive = new Color('#4a0610'); m.emissiveIntensity = 0.7 } // London red
-      if (m.isMeshStandardMaterial) m.envMapIntensity = 1.3
+      // different materials, different physics: rubber is matte, chrome is a mirror, paint has a clear lacquer over it
+      if (/tire|tyre|rubber/.test(n)) { m.color = new Color('#16171b'); m.roughness = 0.92; m.metalness = 0 }
+      if (/chrome/.test(n)) { m.metalness = 1; m.roughness = 0.14 }
+      if (/brakedisk/.test(n)) { m.metalness = 0.9; m.roughness = 0.45 }
+      if (m.isMeshStandardMaterial) m.envMapIntensity = Math.max(m.envMapIntensity ?? 1, 1.3)
+      if (/^carpaint$|^kuzov_main_color$/.test(n)) {
+        const p = new MeshPhysicalMaterial(); p.copy(m)
+        p.clearcoat = 1; p.clearcoatRoughness = 0.05; p.envMapIntensity = 2.2
+        return p
+      }
+      return m
     })
+    if (o.material.length === 1) o.material = o.material[0]
   })
   // scale so the longest horizontal side is `length`, put it flat on the ground and centre it
   const box = new Box3().setFromObject(root), size = box.getSize(new Vector3())
@@ -304,11 +374,11 @@ function ModelVehicle({ url, length, kind, lane, dir, speed, offset, front = 1, 
     holder.add(clone)
     clone.traverse((o) => { if (o.isMesh) o.geometry = o.geometry.clone() }) // every vehicle gets its own geometry: the wheels are cut out of it
     const longZ = prepare(clone, length, kind)
-    const wheels = splitWheels(clone, length)
+    const wheels = splitWheels(clone, length, kind === 'taxi' ? 2 : 3, kind === 'taxi')
     return { node: holder, longZ, wheels }
   }, [gltf, length, kind])
   useFrame(({ clock }, dt) => {
-    const p = ((clock.elapsedTime * speed + offset) % span + span) % span
+    let p = ((clock.elapsedTime * speed + offset) % span + span) % span
     g.current.position.x = dir * (p - span / 2)
     // roll the wheels at the speed the vehicle travels: omega = (up x v) / r, turned into an angle about each wheel's own axle
     g.current.updateMatrixWorld(true)
@@ -331,4 +401,6 @@ function ModelVehicle({ url, length, kind, lane, dir, speed, offset, front = 1, 
 }
 import { Group } from 'three'
 export function RealBus(props) { return <Suspense fallback={null}><ModelVehicle front={-1} {...props} kind="bus" length={9.5} /></Suspense> }
+export function RealTaxi(props) { return <Suspense fallback={null}><ModelVehicle {...props} kind="taxi" length={4.6} /></Suspense> }
+export function RealMini(props) { return <Suspense fallback={null}><ModelVehicle {...props} kind="mini" length={3.9} /></Suspense> }
 export function RealCar(props) { return <Suspense fallback={null}><ModelVehicle {...props} kind="car" length={4.6} /></Suspense> }

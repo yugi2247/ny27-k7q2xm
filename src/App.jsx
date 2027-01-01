@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import Sky from './components/Sky'
 import Places from './components/Places'
@@ -23,7 +23,7 @@ import { fade } from './animations/variants'
 
 const SCENES = ['invite', 'london', 'flight', 'landing', 'meet', 'surprise', 'letter', 'proposal', 'celebrate', 'finale']
 const NEXT_LABEL = { london: 'Skip', flight: 'Skip', landing: 'Next', meet: 'Next', surprise: 'Skip', letter: 'Next', proposal: 'Skip', celebrate: 'One more thing' }
-const PLACE = { london: 'london', flight: 'air', landing: 'airport' }
+const PLACE = { invite: 'eye', london: 'london', flight: 'air', landing: 'airport' }
 
 export default function App() {
   const [index, setIndex] = useState(0)
@@ -35,6 +35,22 @@ export default function App() {
   const place = PLACE[scene] ?? 'chennai'
 
   const { setPlace, fx } = music
+  // the song starts with the very first touch anywhere on page 1 (a browser will not play sound before a touch), not only on the button
+  const musicRef = useRef(music); musicRef.current = music
+  useEffect(() => {
+    let done = false
+    const first = (e) => {
+      if (done) return
+      if (e.target?.closest?.('.music')) return   // the sound button does its own toggling
+      done = true
+      musicRef.current.start()
+      off()
+    }
+    const ev = ['pointerdown', 'touchend', 'keydown']
+    const off = () => ev.forEach((n) => window.removeEventListener(n, first, true))
+    ev.forEach((n) => window.addEventListener(n, first, true))
+    return off
+  }, [])
   useEffect(() => { setPlace(place) }, [place, setPlace])
   useEffect(() => {
     // one-off sounds for the story beats

@@ -208,7 +208,8 @@ function Lanterns() {
 }
 
 export default function Places({ place, scene }) {
-  if (place === 'chennai' && scene === 'invite' && WEBGL2) return <Env3D scene="rooftop" />
+  if (place === 'eye' && WEBGL2) return <Env3D scene="eye" />
+  if (place === 'eye') return <><LondonSkyline /><div className="fog" /><div className="floor london" /></>
   if (place === 'london' && WEBGL2) return <Env3D scene="london" />
   if (place === 'london') {
     return (

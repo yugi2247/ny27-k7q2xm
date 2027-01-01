@@ -85,6 +85,7 @@ export default function Stage({ fx, scene, turned, onTurn, ringOpen, happy }) {
                 walking={walking}
                 envelope={scene === 'surprise' && walking}
                 suitcase={['london', 'landing', 'meet'].includes(scene)}
+                wet={scene === 'london'}
                 ring={scene === 'proposal'}
                 ringOpen={ringOpen}
                 look={hisLook}

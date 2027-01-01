@@ -172,6 +172,7 @@ export function createMusic() {
     london: [wind, traffic],
     air: [jet],
     airport: [() => crowd(0.08), () => layer((o) => { const n = src(brownBuf); const f = filt('lowpass', 140); const g = ctx.createGain(); g.gain.value = 0.12; n.connect(f).connect(g).connect(o); return [n] })],
+    eye: [wind, () => crowd(0.04)],
     chennai: [crickets, () => crowd(0.03)],
   }
   let layers = []
