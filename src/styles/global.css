@@ -253,7 +253,7 @@ button.big { font-size: clamp(1.25rem, 5vw, 1.6rem); padding: .9rem 2rem; color:
 .credits { flex: 1; min-height: 0; width: min(100%, 560px); margin: .4rem 0 86px; position: relative; overflow: hidden; container-type: size; pointer-events: none;
   -webkit-mask-image: linear-gradient(transparent, #000 16%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 16%, #000 78%, transparent); }
 .roll { position: absolute; left: 0; right: 0; top: 100%; padding: 0 22px; animation: roll 130s linear 4s both; text-shadow: 0 2px 12px #05030f, 0 0 3px #05030f; }
-@keyframes roll { to { transform: translateY(calc(-100% - 38cqh)); } }
+@keyframes roll { to { transform: translateY(calc(-100% - 100cqh)); } }
 .credit { margin-bottom: 2.2rem; }
 .credit h3 { font: 600 1.05rem var(--serif, inherit); letter-spacing: .04em; color: #f4c76b; margin-bottom: .35rem; }
 .credit p { font: 700 1.5rem/1.35 var(--script); color: #fff1dc; }

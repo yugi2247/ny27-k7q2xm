@@ -213,3 +213,8 @@ The journey is written as "how I'd get to you": it never claims you are really f
 - Suitcase no longer casts a rectangular shadow under itself; its body and wheels show fully.
 - Page 4: extra small planes parked side by side, each with full lights.
 - Page 2 flicker hardening: post-processing multisampling off (MSAA + HDR bloom is a common cause of black frames on some laptop GPUs) and render resolution capped at 1.25x.
+
+### v91
+- Sound: the page asks the song to play on load and the button reads "Sound on" straight away; the first touch completes it where the browser blocks autoplay.
+- Suitcase: forced fully opaque, no shadow casting or receiving (removes the see-through, dark-banded lower half seen on some GPUs).
+- Credits: the "3D models" card is removed; the roll now scrolls fully off the top of the screen and stays gone.

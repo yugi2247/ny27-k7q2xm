@@ -36,9 +36,9 @@ export default function CharLight() {
         shadow-camera-near={1} shadow-camera-far={9}
         shadow-bias={-0.0006} shadow-normalBias={0.02} shadow-radius={COARSE ? 4 : 7}
       />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} receiveShadow userData={{ floor: true }}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} receiveShadow renderOrder={-2} userData={{ floor: true }}>
         <planeGeometry args={[6, 6]} />
-        <primitive object={new ShadowMaterial({ opacity: 0.32, color: '#05030f' })} attach="material" />
+        <primitive object={Object.assign(new ShadowMaterial({ opacity: 0.32, color: '#05030f' }), { depthWrite: false })} attach="material" />
       </mesh>
     </>
   )

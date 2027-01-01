@@ -46,6 +46,7 @@ export default function App() {
       musicRef.current.start()
       off()
     }
+    try { musicRef.current.start() } catch { /* blocked until the first touch */ }   // try straight away; the first touch completes it if the browser refuses
     const ev = ['pointerdown', 'touchend', 'keydown']
     const off = () => ev.forEach((n) => window.removeEventListener(n, first, true))
     ev.forEach((n) => window.addEventListener(n, first, true))

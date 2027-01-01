@@ -29,7 +29,6 @@ export const CREDITS = [
   { role: 'Let’s make 2027 a year of', names: ['Better health', 'Happiness', 'New beginnings', 'Countless memories', 'Little steps towards the future we dream of'] },
   { role: 'Coming soon', names: ['A home we share', 'Breakfasts together', 'Our own little family'] },
   { role: 'Sequel, 2027', names: ['Healthier, happier and together'] },
-  { role: '3D models', names: ['London Eye by mohamedhussien', 'London taxi (LTI TX4) by Nieve5677', 'London map by jack.simmons', 'London bus by Libau Media and robinmikart', 'Mini Cooper and airport pack with thanks to their makers', 'CC BY 4.0, from Sketchfab'] },
   { role: 'No distance was harmed', names: ['in the making of this love story'] },
   { big: 'I love you, Chetu ❤️' },
   { role: 'Dedicated with all my love', names: ['Your lovely mama dedicates', 'this story to you'] },

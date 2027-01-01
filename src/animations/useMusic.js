@@ -13,6 +13,7 @@ export function useMusic() {
 
   // Only ever called from a click, so nothing plays before she touches the page.
   const start = useCallback(() => {
+    setOn(true)   // the button shows "Sound on" as soon as the song is asked to play
     try {
       engine.current ??= createMusic()
       engine.current.resume()
@@ -20,10 +21,7 @@ export function useMusic() {
       if (!song.current) song.current = createSong(songUrl)
       song.current.setVolume(songVolume)
       song.current.play()
-      setOn(true)
-    } catch {
-      setOn(false)
-    }
+    } catch { /* the next touch retries (see below) */ }
   }, [songVolume])
 
   useEffect(() => { engine.current?.setVolume(on ? volume : 0) }, [on, volume])

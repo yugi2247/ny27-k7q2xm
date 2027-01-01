@@ -40,7 +40,7 @@ const caseShape = (() => {
 function BagModel({ onReady }) {
   const gltf = useLoader(AvatarLoader, bagUrl)
   const node = useMemo(() => {
-    const n = gltf.scene.clone(true); n.traverse((o) => { o.userData.noShadow = true; o.castShadow = false })
+    const n = gltf.scene.clone(true); n.traverse((o) => { o.userData.noShadow = true; o.castShadow = false; o.receiveShadow = false; if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.transparent = false; m.opacity = 1; m.depthWrite = true; m.alphaTest = 0; m.side = 0 }) })
     n.traverse((o) => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.isMeshStandardMaterial) m.envMapIntensity = 1.2 }) })
     const box = new Box3().setFromObject(n), h = box.max.y - box.min.y
     const k = 0.98 / h
