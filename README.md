@@ -208,3 +208,8 @@ The journey is written as "how I'd get to you": it never claims you are really f
 - Story font is now Lora italic (`--story` in `src/styles/global.css`; swap the `@fontsource` imports in `src/main.jsx` to change it).
 - Trolley: stands/pulls well clear of his legs and is lifted when it leans so the wheels never go under the floor.
 - Page 4: two new aircraft (`assets/models/voyager.glb`, the Union Jack private jet, and `assets/models/jet.glb`, a white airliner; textures were reduced to 512/1024 px WebP to keep the size down). Every aircraft now has port/starboard/tail lights, wing strobes, a belly beacon, lit cabin windows, a landing light with beam and a light pool on the apron; positions are measured from each model automatically.
+
+### v90
+- Suitcase no longer casts a rectangular shadow under itself; its body and wheels show fully.
+- Page 4: extra small planes parked side by side, each with full lights.
+- Page 2 flicker hardening: post-processing multisampling off (MSAA + HDR bloom is a common cause of black frames on some laptop GPUs) and render resolution capped at 1.25x.

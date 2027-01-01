@@ -20,7 +20,7 @@ export default function CharLight() {
   useFrame(() => {
     // the avatar loads after this component: mark every mesh as a shadow caster for the first couple of seconds
     if (frames++ > 150) return
-    scene.traverse((o) => { if (o.isMesh && o.material && !o.userData.floor) { o.castShadow = true } })
+    scene.traverse((o) => { if (o.isMesh && o.material && !o.userData.floor && !o.userData.noShadow) { o.castShadow = true } })
   })
   useEffect(() => { if (light.current) light.current.shadow.needsUpdate = true })
   return (

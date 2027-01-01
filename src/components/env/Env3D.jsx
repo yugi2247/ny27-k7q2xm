@@ -37,7 +37,7 @@ export default function Env3D({ scene = 'london' }) {
   return (
     <div className="env3d" aria-hidden="true" style={{ opacity: ready ? 1 : 0, transition: 'opacity .9s ease' }}>
       <Canvas
-        dpr={COARSE ? [1, 1.25] : [1, 1.5]}
+        dpr={[1, 1.25]}
         camera={{ fov: 45, position: [0, 1.2, 7], rotation: [0.1, 0, 0], near: 0.1, far: 200 }}
         gl={{ antialias: false, powerPreference: 'high-performance', stencil: false, depth: true }}
       >
@@ -49,7 +49,7 @@ export default function Env3D({ scene = 'london' }) {
           {scene === 'eye' && <EyeNight />}
           <Ready onReady={() => setReady(true)} />
         </Suspense></Guard>
-        <EffectComposer multisampling={COARSE ? 0 : 4} frameBufferType={undefined}>
+        <EffectComposer multisampling={0} frameBufferType={undefined}>
           <Bloom intensity={COARSE ? 0.8 : 1.0} luminanceThreshold={1.0} luminanceSmoothing={0.2} mipmapBlur radius={0.7} />
           <primitive object={grade} />
           <Vignette eskil={false} offset={0.25} darkness={0.55} />

@@ -40,7 +40,7 @@ const caseShape = (() => {
 function BagModel({ onReady }) {
   const gltf = useLoader(AvatarLoader, bagUrl)
   const node = useMemo(() => {
-    const n = gltf.scene.clone(true)
+    const n = gltf.scene.clone(true); n.traverse((o) => { o.userData.noShadow = true; o.castShadow = false })
     n.traverse((o) => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.isMeshStandardMaterial) m.envMapIntensity = 1.2 }) })
     const box = new Box3().setFromObject(n), h = box.max.y - box.min.y
     const k = 0.98 / h
@@ -347,7 +347,7 @@ function Avatar({ pose, walking, look, tilt, envelope, suitcase, ring, ringOpen,
       const sc = walking && !down ? MathUtils.clamp(len / 0.98, 0.9, 1.12) : 1
       box.current.scale.setScalar(sc)   // the case's own handle top lands in his hand
       // when the case leans back its lower corners would dip under the floor: lift it by exactly that much, so the wheels stay on the ground
-      box.current.position.y = Math.sin(Math.acos(MathUtils.clamp(dy / len, -1, 1))) * 0.17 * sc
+      box.current.position.y = 0.035 + Math.sin(Math.acos(MathUtils.clamp(dy / len, -1, 1))) * 0.17 * sc   // 3.5 cm clear of the soft floor shadow, which would otherwise cut into the case
       if (walking && !down) {
         wheels.current.forEach((wh) => { if (wh) wh.rotation.x -= dt * 9 })
         box.current.rotateZ(Math.sin(performance.now() / 95) * 0.012)
